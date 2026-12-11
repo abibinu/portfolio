@@ -1,0 +1,127 @@
+.header {
+  width: 100%;
+  box-sizing: border-box;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 999;
+  color: var(--text-light);
+  background-color: rgba(0, 0, 0, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  transition: background-color 0.25s ease, color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.header.header-light {
+  color: var(--text-dark);
+  background-color: rgba(244, 244, 242, 0.88);
+  border-bottom: 1px solid rgba(10, 10, 10, 0.12);
+}
+
+.header-inner {
+  display: flex;
+  max-width: var(--cMaxWidth);
+  width: var(--cWidth);
+  margin: 0 auto;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0px;
+}
+
+.navbar-title {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.header ul {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  column-gap: 12px;
+  row-gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.header ul li {
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.header.header-light .hover-link:hover .hover-in {
+  color: rgba(10, 10, 10, 0.6);
+}
+
+.nav-stack-item {
+  display: none;
+}
+
+.navbar-resume-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 244, 242, 0.35);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  transition: background-color 0.25s ease, color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.navbar-resume-pill:hover {
+  background-color: #f4f4f2;
+  color: #000000;
+}
+
+.header.header-light .navbar-resume-pill {
+  border-color: rgba(10, 10, 10, 0.25);
+}
+
+.header.header-light .navbar-resume-pill:hover {
+  background-color: #0a0a0a;
+  color: #f4f4f2;
+}
+
+@media only screen and (min-width: 768px) {
+  .header-inner {
+    padding: 20px 0px;
+  }
+  .navbar-title {
+    font-size: 13px;
+  }
+  .header ul {
+    column-gap: 28px;
+    font-size: 12px;
+  }
+  .nav-stack-item {
+    display: list-item;
+  }
+  .navbar-resume-pill {
+    padding: 6px 14px;
+    font-size: 11px;
+  }
+}
+
+@media only screen and (min-width: 1200px) {
+  .header-inner {
+    padding: 22px 0px;
+  }
+  .header ul {
+    column-gap: 44px;
+  }
+}

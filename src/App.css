@@ -1,0 +1,11 @@
+.section-container {
+  width: var(--cWidth);
+  max-width: var(--cMaxWidth);
+  margin: 0 auto;
+}
+
+.title,
+.para {
+  font-kerning: none;
+  text-rendering: optimizeSpeed;
+}
