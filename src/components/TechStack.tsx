@@ -2,14 +2,16 @@ import {
   Component,
   createElement,
   ReactNode,
+  RefObject,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as THREE from "three";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import {
   BallCollider,
@@ -240,7 +242,7 @@ function SphereGeo({ scale, material, isActive, isCompact }: SphereProps) {
       .multiplyScalar(-1)
       .set(
         impulseVec.x * 46 * dt * effectiveScale,
-        impulseVec.y * 120 * dt * effectiveScale,
+        impulseVec.y * 78 * dt * effectiveScale,
         impulseVec.z * 46 * dt * effectiveScale
       );
 
@@ -269,21 +271,112 @@ function SphereGeo({ scale, material, isActive, isCompact }: SphereProps) {
 
 type PointerProps = {
   isActive: boolean;
+  canvasRef: RefObject<HTMLDivElement>;
 };
 
-function Pointer({ isActive }: PointerProps) {
-  const ref = useRef<RapierRigidBody>(null);
-  const targetVec = useMemo(() => new THREE.Vector3(), []);
-  const desiredVec = useMemo(() => new THREE.Vector3(), []);
+/** Keeps ball pixel size constant while extending vertical WebGL frustum bleed. */
+function ResponsiveCamera({
+  baseFov,
+  stageRef,
+}: {
+  baseFov: number;
+  stageRef: RefObject<HTMLDivElement>;
+}) {
+  const { camera, size } = useThree();
 
-  useFrame(({ pointer, viewport }) => {
+  useLayoutEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    const stageHeight = stageRef.current?.clientHeight || size.height;
+    const ratio = Math.max(1, size.height / Math.max(1, stageHeight));
+    const baseHalfRad = THREE.MathUtils.degToRad(baseFov / 2);
+    camera.fov =
+      2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(baseHalfRad) * ratio));
+    camera.aspect = size.width / Math.max(1, size.height);
+    camera.updateProjectionMatrix();
+  }, [camera, size.width, size.height, baseFov, stageRef]);
+
+  return null;
+}
+
+/** Tracks window pointer coordinates relative to the oversized canvas so adjacent section links remain clickable. */
+function Pointer({ isActive, canvasRef }: PointerProps) {
+  const ref = useRef<RapierRigidBody>(null);
+  const { viewport } = useThree();
+  const targetVec = useMemo(() => new THREE.Vector3(100, 100, 100), []);
+  const desiredVec = useMemo(() => new THREE.Vector3(100, 100, 100), []);
+  const pointerNdc = useRef({ x: 0, y: 0, active: false, wasActive: false });
+
+  useEffect(() => {
+    const updateFromClient = (clientX: number, clientY: number) => {
+      const el = canvasRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (
+        rect.width > 0 &&
+        rect.height > 0 &&
+        clientX >= rect.left &&
+        clientX <= rect.right &&
+        clientY >= rect.top &&
+        clientY <= rect.bottom
+      ) {
+        pointerNdc.current.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNdc.current.y = -(((clientY - rect.top) / rect.height) * 2 - 1);
+        pointerNdc.current.active = true;
+      } else {
+        pointerNdc.current.active = false;
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      updateFromClient(e.clientX, e.clientY);
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") {
+        pointerNdc.current.active = false;
+      }
+    };
+
+    const onPointerLeave = () => {
+      pointerNdc.current.active = false;
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerdown", onPointerMove, { passive: true });
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
+    window.addEventListener("pointercancel", onPointerUp, { passive: true });
+    document.addEventListener("mouseleave", onPointerLeave);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerdown", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+      document.removeEventListener("mouseleave", onPointerLeave);
+    };
+  }, [canvasRef]);
+
+  useFrame(() => {
     if (!isActive || !ref.current) return;
+    const state = pointerNdc.current;
+    if (!state.active) {
+      state.wasActive = false;
+      desiredVec.set(100, 100, 100);
+      targetVec.copy(desiredVec);
+      ref.current.setNextKinematicTranslation(targetVec);
+      return;
+    }
+
     desiredVec.set(
-      (pointer.x * viewport.width) / 2,
-      (pointer.y * viewport.height) / 2,
+      (state.x * viewport.width) / 2,
+      (state.y * viewport.height) / 2,
       0
     );
-    targetVec.lerp(desiredVec, 0.2);
+    if (!state.wasActive) {
+      targetVec.copy(desiredVec);
+      state.wasActive = true;
+    } else {
+      targetVec.lerp(desiredVec, 0.24);
+    }
     ref.current.setNextKinematicTranslation(targetVec);
   });
 
@@ -294,7 +387,7 @@ function Pointer({ isActive }: PointerProps) {
       colliders={false}
       ref={ref}
     >
-      <BallCollider args={[2]} />
+      <BallCollider args={[2.2]} />
     </RigidBody>
   );
 }
@@ -341,6 +434,8 @@ const TechStackFallback = () => (
 
 const TechStack = () => {
   const containerRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canvasWrapperRef = useRef<HTMLDivElement>(null);
   const [shouldMountCanvas, setShouldMountCanvas] = useState(false);
   const [isActive, setIsActive] = useState(false);
   const [contextLost, setContextLost] = useState(false);
@@ -416,7 +511,7 @@ const TechStack = () => {
         </span>
       </div>
 
-      <div className="techstack-stage">
+      <div className="techstack-stage" ref={stageRef}>
         <div className="techstack-bg-title" aria-hidden="true">
           <h2>
             TECH
@@ -425,12 +520,12 @@ const TechStack = () => {
           </h2>
         </div>
 
-        <div className="tech-canvas-wrapper">
-          <TechStackErrorBoundary fallback={<TechStackFallback />}>
-            {contextLost ? (
-              <TechStackFallback />
-            ) : (
-              shouldMountCanvas && (
+        <TechStackErrorBoundary fallback={<TechStackFallback />}>
+          {contextLost ? (
+            <TechStackFallback />
+          ) : (
+            <div className="tech-canvas-wrapper" ref={canvasWrapperRef}>
+              {shouldMountCanvas && (
                 <Canvas
                   frameloop={isActive ? "always" : "never"}
                   dpr={[1, 1.5]}
@@ -460,6 +555,10 @@ const TechStack = () => {
                   }}
                   className="tech-canvas"
                 >
+                  <ResponsiveCamera
+                    baseFov={isCompact ? 42 : 32.5}
+                    stageRef={stageRef}
+                  />
                   <ambientLight intensity={0.42} color="#F4F4F2" />
                   <directionalLight
                     position={[6, 16, 12]}
@@ -477,7 +576,10 @@ const TechStack = () => {
                     color="#E5E5E0"
                   />
                   <Physics gravity={[0, 0, 0]} paused={!isActive}>
-                    <Pointer isActive={isActive} />
+                    <Pointer
+                      isActive={isActive}
+                      canvasRef={canvasWrapperRef}
+                    />
                     {spheres.map((props, i) => (
                       <SphereGeo
                         key={i}
@@ -515,10 +617,10 @@ const TechStack = () => {
                     />
                   </Environment>
                 </Canvas>
-              )
-            )}
-          </TechStackErrorBoundary>
-        </div>
+              )}
+            </div>
+          )}
+        </TechStackErrorBoundary>
       </div>
     </section>
   );
