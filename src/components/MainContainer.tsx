@@ -8,8 +8,6 @@ import { setProgress } from "./Loading";
 import Navbar from "./Navbar";
 import Work from "./Work";
 import { useLoading } from "../context/LoadingProvider";
-import { setAllTimeline } from "./utils/GsapScroll";
-import setSplitText from "./utils/splitText";
 
 const TechStack = lazy(() => import("./TechStack"));
 
@@ -17,12 +15,12 @@ const MainContainer = () => {
   const { isLoading, setLoading } = useLoading();
 
   useEffect(() => {
+    ScrollTrigger.config({ ignoreMobileResize: true });
     setLoading(0);
     const progress = setProgress((value) => setLoading(value));
     const timer = window.setTimeout(() => {
       progress.loaded();
     }, 180);
-    setAllTimeline();
 
     return () => {
       window.clearTimeout(timer);
@@ -54,7 +52,6 @@ const MainContainer = () => {
     const resizeHandler = () => {
       if (window.innerWidth === lastWidth) return;
       lastWidth = window.innerWidth;
-      setSplitText();
       scheduleRefresh();
     };
     window.addEventListener("resize", resizeHandler);

@@ -320,14 +320,6 @@ const About = () => {
             duration: 0.4,
             ease: "power3.out",
           });
-          const rotOneTo = gsap.quickTo(rowOne, "rotateY", {
-            duration: 0.4,
-            ease: "power3.out",
-          });
-          const rotTwoTo = gsap.quickTo(rowTwo, "rotateY", {
-            duration: 0.4,
-            ease: "power3.out",
-          });
 
           ScrollTrigger.create({
             trigger: certSection,
@@ -339,19 +331,14 @@ const About = () => {
               xTwoTo(drift);
 
               const vel = self.getVelocity();
-              const skew = gsap.utils.clamp(-6, 6, vel / 240);
-              const rot = gsap.utils.clamp(-4, 4, vel / 340);
+              const skew = gsap.utils.clamp(-5, 5, vel / 260);
               skewOneTo(skew);
               skewTwoTo(-skew);
-              rotOneTo(rot);
-              rotTwoTo(-rot);
 
               window.clearTimeout(certStopTimer);
               certStopTimer = window.setTimeout(() => {
                 skewOneTo(0);
                 skewTwoTo(0);
-                rotOneTo(0);
-                rotTwoTo(0);
               }, 90);
             },
           });
@@ -384,14 +371,14 @@ const About = () => {
         certCards.forEach((cert) => {
           gsap.fromTo(
             cert,
-            { y: 26, opacity: 0, filter: "blur(4px)" },
+            { y: 22, opacity: 0 },
             {
               y: 0,
               opacity: 1,
-              filter: "blur(0px)",
-              duration: 0.55,
+              duration: 0.5,
               ease: "power3.out",
-              clearProps: "transform,filter",
+              force3D: true,
+              clearProps: "transform",
               scrollTrigger: {
                 trigger: cert,
                 start: "top 90%",
@@ -446,11 +433,11 @@ const About = () => {
               tag="h2"
               text="CLEAN ARCHITECTURE. HIGH-THROUGHPUT SYSTEMS."
               className="about-heading"
-              splitType="words, chars"
-              from={{ opacity: 0, y: 40, filter: "blur(8px)" }}
+              splitType="words"
+              from={{ opacity: 0, y: 36, filter: "blur(5px)" }}
               to={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              delay={20}
-              duration={0.95}
+              delay={55}
+              duration={0.85}
               ease="power3.out"
               hoverEffect="lift"
               textAlign="left"

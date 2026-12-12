@@ -307,6 +307,12 @@ function Pointer({ isActive, canvasRef }: PointerProps) {
   const pointerNdc = useRef({ x: 0, y: 0, active: false, wasActive: false });
 
   useEffect(() => {
+    if (!isActive) {
+      pointerNdc.current.active = false;
+      pointerNdc.current.wasActive = false;
+      return;
+    }
+
     const updateFromClient = (clientX: number, clientY: number) => {
       const el = canvasRef.current;
       if (!el) return;
@@ -353,7 +359,7 @@ function Pointer({ isActive, canvasRef }: PointerProps) {
       window.removeEventListener("pointercancel", onPointerUp);
       document.removeEventListener("mouseleave", onPointerLeave);
     };
-  }, [canvasRef]);
+  }, [canvasRef, isActive]);
 
   useFrame(() => {
     if (!isActive || !ref.current) return;
@@ -474,6 +480,12 @@ const TechStack = () => {
   }, []);
 
   const { materials, texturePairs } = useMemo(() => {
+    if (!shouldMountCanvas) {
+      return {
+        materials: [] as THREE.MeshStandardMaterial[],
+        texturePairs: [] as ProceduralTexturePair[],
+      };
+    }
     const pairs = TECH_STACK_ITEMS.map((spec) =>
       createMatteCeramicTexture(spec)
     );
@@ -490,7 +502,7 @@ const TechStack = () => {
         })
     );
     return { materials: mats, texturePairs: pairs };
-  }, []);
+  }, [shouldMountCanvas]);
 
   useEffect(() => {
     return () => {
@@ -559,20 +571,15 @@ const TechStack = () => {
                     baseFov={isCompact ? 42 : 32.5}
                     stageRef={stageRef}
                   />
-                  <ambientLight intensity={0.42} color="#F4F4F2" />
+                  <ambientLight intensity={0.46} color="#F4F4F2" />
                   <directionalLight
-                    position={[6, 16, 12]}
-                    intensity={1.65}
+                    position={[8, 16, 12]}
+                    intensity={1.75}
                     color="#F4F4F2"
                   />
                   <directionalLight
-                    position={[14, 10, -14]}
-                    intensity={2.4}
-                    color="#F4F4F2"
-                  />
-                  <directionalLight
-                    position={[-14, -6, -12]}
-                    intensity={2.0}
+                    position={[-14, -4, -14]}
+                    intensity={2.25}
                     color="#E5E5E0"
                   />
                   <Physics gravity={[0, 0, 0]} paused={!isActive}>

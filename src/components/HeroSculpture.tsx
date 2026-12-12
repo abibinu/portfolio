@@ -18,7 +18,7 @@ function SculptureMesh({ pointerRef, scrollProgressRef }: SculptureMeshProps) {
   const smoothedScroll = useRef(0);
 
   const geometry = useMemo(() => {
-    const geo = new THREE.TorusKnotGeometry(0.95, 0.31, 220, 44, 2, 3);
+    const geo = new THREE.TorusKnotGeometry(0.95, 0.31, 140, 32, 2, 3);
     const pos = geo.attributes.position;
     const norm = geo.attributes.normal;
     const vertex = new THREE.Vector3();
@@ -113,12 +113,19 @@ const HeroSculpture = () => {
   const scrollProgressRef = useRef(0);
   const [isVisible, setIsVisible] = useState(true);
 
+  const isVisibleRef = useRef(true);
+  const viewportSizeRef = useRef({
+    w: typeof window !== "undefined" ? window.innerWidth : 1280,
+    h: typeof window !== "undefined" ? window.innerHeight : 720,
+  });
+
   useEffect(() => {
     const stageEl = stageRef.current;
     const observer = stageEl
       ? new IntersectionObserver(
           (entries) => {
             entries.forEach((entry) => {
+              isVisibleRef.current = entry.isIntersecting;
               setIsVisible(entry.isIntersecting);
             });
           },
@@ -130,11 +137,18 @@ const HeroSculpture = () => {
       observer.observe(stageEl);
     }
 
-    const onPointerMove = (e: PointerEvent) => {
-      pointerRef.current.x = (e.clientX / window.innerWidth) * 2 - 1;
-      pointerRef.current.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    const onResize = () => {
+      viewportSizeRef.current.w = window.innerWidth || 1280;
+      viewportSizeRef.current.h = window.innerHeight || 720;
     };
 
+    const onPointerMove = (e: PointerEvent) => {
+      if (!isVisibleRef.current || e.pointerType !== "mouse") return;
+      pointerRef.current.x = (e.clientX / viewportSizeRef.current.w) * 2 - 1;
+      pointerRef.current.y = -(e.clientY / viewportSizeRef.current.h) * 2 + 1;
+    };
+
+    window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
 
     const trigger = ScrollTrigger.create({
@@ -149,6 +163,7 @@ const HeroSculpture = () => {
 
     return () => {
       observer?.disconnect();
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onPointerMove);
       trigger.kill();
     };
@@ -191,7 +206,7 @@ const HeroSculpture = () => {
           pointerRef={pointerRef}
           scrollProgressRef={scrollProgressRef}
         />
-        <Environment resolution={256}>
+        <Environment resolution={128}>
           <Lightformer
             form="rect"
             intensity={3.0}

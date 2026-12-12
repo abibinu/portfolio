@@ -241,12 +241,18 @@ const SplitText = ({
       const em = parseFloat(getComputedStyle(el).fontSize) || 16;
       const custom = from !== undefined || to !== undefined;
       const look = getEffect(effect, em);
+      const isCompact = window.innerWidth < 768;
       const fromVars: gsap.TweenVars = custom
         ? { ...(from || DEFAULT_FROM) }
-        : look.from;
+        : { ...look.from };
       const toVars: gsap.TweenVars = custom
         ? { ...(to || DEFAULT_TO) }
-        : look.to;
+        : { ...look.to };
+      // Skip expensive per-glyph CSS Gaussian blur on mobile GPUs
+      if (isCompact) {
+        delete fromVars.filter;
+        delete toVars.filter;
+      }
       const easing = ease || (custom ? "power3.out" : look.ease);
       const settle = "transform,filter,willChange";
       const exit = Math.max(0.35, duration * 0.55);
@@ -274,12 +280,13 @@ const SplitText = ({
         const tl = gsap.timeline(vars);
         tl.fromTo(
           pieces,
-          { ...fromVars, willChange: "transform, opacity, filter" },
+          { ...fromVars, willChange: "transform, opacity" },
           {
             ...toVars,
             duration,
             ease: easing,
             stagger: order,
+            force3D: true,
             immediateRender: initial,
           },
           0

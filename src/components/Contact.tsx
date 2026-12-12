@@ -95,10 +95,10 @@ const Contact = () => {
               text="LET'S GET IN TOUCH"
               className="contact-heading"
               splitType="words, chars"
-              from={{ opacity: 0, y: 44, filter: "blur(8px)" }}
+              from={{ opacity: 0, y: 38, filter: "blur(5px)" }}
               to={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              delay={28}
-              duration={1.05}
+              delay={24}
+              duration={0.95}
               ease="power3.out"
               hoverEffect="lift"
               textAlign="left"
