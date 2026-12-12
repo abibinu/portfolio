@@ -215,11 +215,11 @@ main {
   position: absolute;
   left: 0;
   right: 0;
-  top: -160px;
-  bottom: -160px;
+  top: -280px;
+  bottom: -280px;
   z-index: 3;
   width: 100%;
-  height: calc(100% + 320px);
+  height: calc(100% + 560px);
   pointer-events: none;
   touch-action: pan-y;
 }
@@ -292,8 +292,8 @@ main {
   }
 
   .tech-canvas-wrapper {
-    top: -260px;
-    bottom: -260px;
-    height: calc(100% + 520px);
+    top: -520px;
+    bottom: -520px;
+    height: calc(100% + 1040px);
   }
 }

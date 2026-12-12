@@ -243,7 +243,7 @@ function SphereGeo({ scale, material, isActive, isCompact }: SphereProps) {
       .multiplyScalar(-1)
       .set(
         impulseVec.x * 46 * dt * effectiveScale,
-        impulseVec.y * 78 * dt * effectiveScale,
+        impulseVec.y * 62 * dt * effectiveScale,
         impulseVec.z * 46 * dt * effectiveScale
       );
 
@@ -507,7 +507,7 @@ const TechStack = () => {
           setIsActive(entry.isIntersecting);
         });
       },
-      { rootMargin: "260px 0px", threshold: 0.01 }
+      { rootMargin: "520px 0px", threshold: 0.01 }
     );
 
     prewarmObserver.observe(el);

@@ -3,6 +3,7 @@
   color: var(--text-light);
   padding: 96px 0 112px;
   position: relative;
+  z-index: 2;
   overflow-x: clip;
 }
 
