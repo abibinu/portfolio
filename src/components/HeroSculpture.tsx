@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -107,11 +107,36 @@ function SculptureMesh({ pointerRef, scrollProgressRef }: SculptureMeshProps) {
   );
 }
 
+function HeroCameraRig({ isStacked }: { isStacked: boolean }) {
+  const { camera, size } = useThree();
+
+  useLayoutEffect(() => {
+    if (!(camera instanceof THREE.PerspectiveCamera)) return;
+    camera.position.z = isStacked ? 5.9 : 4.9;
+    camera.fov = isStacked ? 44 : 38;
+    camera.aspect = size.width / Math.max(1, size.height);
+    camera.updateProjectionMatrix();
+  }, [camera, isStacked, size.width, size.height]);
+
+  return null;
+}
+
 const HeroSculpture = () => {
   const stageRef = useRef<HTMLDivElement>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
   const scrollProgressRef = useRef(0);
   const [isVisible, setIsVisible] = useState(true);
+  const [isStacked, setIsStacked] = useState<boolean>(
+    typeof window !== "undefined" ? window.innerWidth < 1024 : false
+  );
+
+  useEffect(() => {
+    const onResize = () => {
+      setIsStacked(window.innerWidth < 1024);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     const stageEl = stageRef.current;
@@ -159,18 +184,23 @@ const HeroSculpture = () => {
       <Canvas
         frameloop={isVisible ? "always" : "never"}
         dpr={[1, 1.5]}
-        camera={{ position: [0, 0, 4.9], fov: 38, near: 0.1, far: 50 }}
+        camera={{
+          position: [0, 0, isStacked ? 5.9 : 4.9],
+          fov: isStacked ? 44 : 38,
+          near: 0.1,
+          far: 50,
+        }}
         gl={{
           antialias: true,
-          alpha: false,
+          alpha: true,
           powerPreference: "high-performance",
         }}
         onCreated={({ gl }) => {
-          gl.setClearColor("#000000", 1);
+          gl.setClearColor("#000000", 0);
         }}
         className="hero-sculpture-canvas"
       >
-        <color attach="background" args={["#000000"]} />
+        <HeroCameraRig isStacked={isStacked} />
         <ambientLight intensity={0.22} color="#F4F4F2" />
         <directionalLight
           position={[4, 5, 4]}

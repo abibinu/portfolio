@@ -180,7 +180,7 @@
   order: 2;
   position: relative;
   width: 100%;
-  height: clamp(170px, 24vh, 235px);
+  height: clamp(190px, 26vh, 250px);
   z-index: 1;
   pointer-events: none;
   display: flex;
