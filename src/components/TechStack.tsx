@@ -12,6 +12,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useLoading } from "../context/LoadingProvider";
 import { Environment, Lightformer } from "@react-three/drei";
 import {
   BallCollider,
@@ -307,12 +308,6 @@ function Pointer({ isActive, canvasRef }: PointerProps) {
   const pointerNdc = useRef({ x: 0, y: 0, active: false, wasActive: false });
 
   useEffect(() => {
-    if (!isActive) {
-      pointerNdc.current.active = false;
-      pointerNdc.current.wasActive = false;
-      return;
-    }
-
     const updateFromClient = (clientX: number, clientY: number) => {
       const el = canvasRef.current;
       if (!el) return;
@@ -359,7 +354,7 @@ function Pointer({ isActive, canvasRef }: PointerProps) {
       window.removeEventListener("pointercancel", onPointerUp);
       document.removeEventListener("mouseleave", onPointerLeave);
     };
-  }, [canvasRef, isActive]);
+  }, [canvasRef]);
 
   useFrame(() => {
     if (!isActive || !ref.current) return;
@@ -439,6 +434,7 @@ const TechStackFallback = () => (
 );
 
 const TechStack = () => {
+  const { isLoading } = useLoading();
   const containerRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
@@ -457,11 +453,52 @@ const TechStack = () => {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  // Pre-warm WebGL + Rapier WASM during idle after preloader so scrolling past Certificates has zero hitch
+  useEffect(() => {
+    if (isLoading || shouldMountCanvas) return;
+
+    let idleId = 0;
+    let timerId = 0;
+    const win = window as Window & {
+      requestIdleCallback?: (
+        cb: () => void,
+        opts?: { timeout: number }
+      ) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    timerId = window.setTimeout(() => {
+      if (win.requestIdleCallback) {
+        idleId = win.requestIdleCallback(() => setShouldMountCanvas(true), {
+          timeout: 1200,
+        });
+      } else {
+        setShouldMountCanvas(true);
+      }
+    }, 650);
+
+    return () => {
+      window.clearTimeout(timerId);
+      if (idleId && win.cancelIdleCallback) {
+        win.cancelIdleCallback(idleId);
+      }
+    };
+  }, [isLoading, shouldMountCanvas]);
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
-    const mountObserver = new IntersectionObserver(
+    const prewarmObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldMountCanvas(true);
+        }
+      },
+      { rootMargin: "1200px 0px", threshold: 0.01 }
+    );
+
+    const activeObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
@@ -470,22 +507,18 @@ const TechStack = () => {
           setIsActive(entry.isIntersecting);
         });
       },
-      { rootMargin: "300px 0px", threshold: 0.01 }
+      { rootMargin: "260px 0px", threshold: 0.01 }
     );
 
-    mountObserver.observe(el);
+    prewarmObserver.observe(el);
+    activeObserver.observe(el);
     return () => {
-      mountObserver.disconnect();
+      prewarmObserver.disconnect();
+      activeObserver.disconnect();
     };
   }, []);
 
   const { materials, texturePairs } = useMemo(() => {
-    if (!shouldMountCanvas) {
-      return {
-        materials: [] as THREE.MeshStandardMaterial[],
-        texturePairs: [] as ProceduralTexturePair[],
-      };
-    }
     const pairs = TECH_STACK_ITEMS.map((spec) =>
       createMatteCeramicTexture(spec)
     );
@@ -502,7 +535,7 @@ const TechStack = () => {
         })
     );
     return { materials: mats, texturePairs: pairs };
-  }, [shouldMountCanvas]);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -539,7 +572,7 @@ const TechStack = () => {
             <div className="tech-canvas-wrapper" ref={canvasWrapperRef}>
               {shouldMountCanvas && (
                 <Canvas
-                  frameloop={isActive ? "always" : "never"}
+                  frameloop={isActive ? "always" : "demand"}
                   dpr={[1, 1.5]}
                   gl={{
                     alpha: true,
@@ -557,6 +590,8 @@ const TechStack = () => {
                   onCreated={(state) => {
                     state.gl.toneMappingExposure = 1.18;
                     state.gl.setClearColor(0x000000, 0);
+                    state.gl.compile(state.scene, state.camera);
+                    state.invalidate();
                     state.gl.domElement.addEventListener(
                       "webglcontextlost",
                       (event) => {
@@ -571,15 +606,20 @@ const TechStack = () => {
                     baseFov={isCompact ? 42 : 32.5}
                     stageRef={stageRef}
                   />
-                  <ambientLight intensity={0.46} color="#F4F4F2" />
+                  <ambientLight intensity={0.42} color="#F4F4F2" />
                   <directionalLight
-                    position={[8, 16, 12]}
-                    intensity={1.75}
+                    position={[6, 16, 12]}
+                    intensity={1.65}
                     color="#F4F4F2"
                   />
                   <directionalLight
-                    position={[-14, -4, -14]}
-                    intensity={2.25}
+                    position={[14, 10, -14]}
+                    intensity={2.4}
+                    color="#F4F4F2"
+                  />
+                  <directionalLight
+                    position={[-14, -6, -12]}
+                    intensity={2.0}
                     color="#E5E5E0"
                   />
                   <Physics gravity={[0, 0, 0]} paused={!isActive}>
@@ -597,7 +637,7 @@ const TechStack = () => {
                       />
                     ))}
                   </Physics>
-                  <Environment resolution={128}>
+                  <Environment resolution={64}>
                     <Lightformer
                       form="rect"
                       intensity={2.4}

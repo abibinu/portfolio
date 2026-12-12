@@ -209,7 +209,6 @@ const PROJECTS: ProjectItem[] = [
 const Work = () => {
   const sectionRef = useRef<HTMLElement>(null);
   const [filter, setFilter] = useState<ProjectCategory>("all");
-  const isFirstFilterRender = useRef(true);
 
   const filteredProjects = useMemo(
     () =>
@@ -244,14 +243,13 @@ const Work = () => {
           if (revealLines.length > 0) {
             gsap.fromTo(
               revealLines,
-              { yPercent: 105 },
+              { yPercent: 105, clipPath: "inset(0 0 100% 0)" },
               {
                 yPercent: 0,
-                duration: 0.72,
-                stagger: 0.055,
+                clipPath: "inset(0 0 0% 0)",
+                duration: 0.75,
+                stagger: 0.06,
                 ease: "power3.out",
-                force3D: true,
-                clearProps: "transform",
                 scrollTrigger: {
                   trigger: card,
                   start: "top 82%",
@@ -324,11 +322,7 @@ const Work = () => {
       return () => mm.revert();
     }, sectionRef);
 
-    if (isFirstFilterRender.current) {
-      isFirstFilterRender.current = false;
-    } else {
-      ScrollTrigger.refresh();
-    }
+    ScrollTrigger.refresh();
     return () => ctx.revert();
   }, [filteredProjects]);
 
@@ -345,10 +339,10 @@ const Work = () => {
               text="SELECTED PROJECTS"
               className="work-heading"
               splitType="words, chars"
-              from={{ opacity: 0, y: 36, filter: "blur(5px)" }}
+              from={{ opacity: 0, y: 40, filter: "blur(8px)" }}
               to={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              delay={24}
-              duration={0.9}
+              delay={28}
+              duration={1.0}
               ease="power3.out"
               hoverEffect="lift"
               textAlign="left"

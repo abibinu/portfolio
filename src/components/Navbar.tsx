@@ -30,42 +30,29 @@ const Navbar = () => {
     lenisInstance = lenis;
     lenis.stop();
 
-    const activeLight = new Set<Element>();
-    const lightTriggers: ScrollTrigger[] = [];
-    const lightSections = document.querySelectorAll<HTMLElement>(
-      ".about-section, .contact-section"
-    );
-
-    const syncLightState = () => {
-      const overLight = activeLight.size > 0;
+    const updateNavbarTheme = () => {
+      const probeY = 36;
+      const lightSections = document.querySelectorAll<HTMLElement>(
+        ".about-section, .contact-section"
+      );
+      let overLight = false;
+      lightSections.forEach((section) => {
+        const rect = section.getBoundingClientRect();
+        if (rect.top <= probeY && rect.bottom > probeY) {
+          overLight = true;
+        }
+      });
       setIsLightSection((prev) => (prev === overLight ? prev : overLight));
     };
 
-    lightSections.forEach((section) => {
-      const trigger = ScrollTrigger.create({
-        trigger: section,
-        start: "top 36px",
-        end: "bottom 36px",
-        invalidateOnRefresh: true,
-        onToggle: (self) => {
-          if (self.isActive) {
-            activeLight.add(section);
-          } else {
-            activeLight.delete(section);
-          }
-          syncLightState();
-        },
-      });
-      if (trigger.isActive) activeLight.add(section);
-      lightTriggers.push(trigger);
-    });
-    syncLightState();
-
     const onScroll = () => {
       ScrollTrigger.update();
+      updateNavbarTheme();
     };
 
     lenis.on("scroll", onScroll);
+    window.addEventListener("scroll", updateNavbarTheme, { passive: true });
+    updateNavbarTheme();
 
     const tick = (time: number) => {
       lenis.raf(time * 1000);
@@ -74,6 +61,8 @@ const Navbar = () => {
     gsap.ticker.lagSmoothing(0);
 
     const handleResize = () => {
+      ScrollTrigger.refresh();
+      updateNavbarTheme();
       if (window.innerWidth >= 768) {
         setMenuOpen(false);
       }
@@ -82,7 +71,7 @@ const Navbar = () => {
 
     return () => {
       window.removeEventListener("resize", handleResize);
-      lightTriggers.forEach((t) => t.kill());
+      window.removeEventListener("scroll", updateNavbarTheme);
       gsap.ticker.remove(tick);
       lenis.destroy();
       lenisInstance = null;

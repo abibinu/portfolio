@@ -44,6 +44,7 @@
 .work-heading-line,
 .work-reveal-line {
   display: block;
+  will-change: transform, clip-path;
 }
 
 .work-subheading {
@@ -357,7 +358,9 @@
     top: calc(84px + var(--card-index, 0) * 12px);
     padding: 32px;
     transform-origin: top center;
-    box-shadow: 0 -12px 28px rgba(0, 0, 0, 0.65);
+    transform-style: preserve-3d;
+    will-change: transform, opacity;
+    box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.85);
   }
 }
 

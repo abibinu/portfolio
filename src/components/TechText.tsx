@@ -263,16 +263,10 @@ const TechText = ({
       `${s.fontWeight} ${size}px ${family(s)}`;
 
     const palette = (s: SettingsSnapshot) => {
-      const needColor = !s.color || INHERIT.test(String(s.color).trim());
-      const needAccent = !s.accentColor || INHERIT.test(String(s.accentColor).trim());
-      if (!needColor && !needAccent) {
-        return { ink: s.color, accent: s.accentColor };
-      }
       const current = getComputedStyle(container).color || "#000000";
-      return {
-        ink: needColor ? current : s.color,
-        accent: needAccent ? current : s.accentColor,
-      };
+      const pick = (value: string) =>
+        !value || INHERIT.test(String(value).trim()) ? current : value;
+      return { ink: pick(s.color), accent: pick(s.accentColor) };
     };
 
     const setFont = (target: CanvasRenderingContext2D, s: SettingsSnapshot, size: number) => {
@@ -890,7 +884,7 @@ const TechText = ({
         sizeDirty = false;
         width = Math.max(1, container.clientWidth);
         height = Math.max(1, container.clientHeight);
-        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
         const pixelWidth = Math.round((width + CANVAS_BLEED * 2) * dpr);
         const pixelHeight = Math.round((height + CANVAS_BLEED * 2) * dpr);
         if (canvas.width !== pixelWidth) canvas.width = pixelWidth;

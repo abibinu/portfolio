@@ -302,7 +302,7 @@ const About = () => {
         const rowOne = certRowOneRef.current;
         const rowTwo = certRowTwoRef.current;
         if (certSection && rowOne && rowTwo) {
-          gsap.set([rowOne, rowTwo], { transformPerspective: 1000 });
+          gsap.set([rowOne, rowTwo], { force3D: true });
 
           const xOneTo = gsap.quickTo(rowOne, "x", {
             duration: 0.35,
@@ -313,11 +313,11 @@ const About = () => {
             ease: "power3.out",
           });
           const skewOneTo = gsap.quickTo(rowOne, "skewX", {
-            duration: 0.4,
+            duration: 0.38,
             ease: "power3.out",
           });
           const skewTwoTo = gsap.quickTo(rowTwo, "skewX", {
-            duration: 0.4,
+            duration: 0.38,
             ease: "power3.out",
           });
 
@@ -326,20 +326,22 @@ const About = () => {
             start: "top bottom",
             end: "bottom top",
             onUpdate: (self) => {
-              const drift = (self.progress - 0.5) * 80;
+              const drift = (self.progress - 0.5) * 72;
               xOneTo(-drift);
               xTwoTo(drift);
 
               const vel = self.getVelocity();
-              const skew = gsap.utils.clamp(-5, 5, vel / 260);
+              const skew = Math.abs(vel) < 12 ? 0 : gsap.utils.clamp(-5, 5, vel / 260);
               skewOneTo(skew);
               skewTwoTo(-skew);
 
               window.clearTimeout(certStopTimer);
-              certStopTimer = window.setTimeout(() => {
-                skewOneTo(0);
-                skewTwoTo(0);
-              }, 90);
+              if (skew !== 0) {
+                certStopTimer = window.setTimeout(() => {
+                  skewOneTo(0);
+                  skewTwoTo(0);
+                }, 90);
+              }
             },
           });
         }
@@ -371,14 +373,14 @@ const About = () => {
         certCards.forEach((cert) => {
           gsap.fromTo(
             cert,
-            { y: 22, opacity: 0 },
+            { y: 26, opacity: 0, filter: "blur(4px)" },
             {
               y: 0,
               opacity: 1,
-              duration: 0.5,
+              filter: "blur(0px)",
+              duration: 0.55,
               ease: "power3.out",
-              force3D: true,
-              clearProps: "transform",
+              clearProps: "transform,filter",
               scrollTrigger: {
                 trigger: cert,
                 start: "top 90%",
@@ -433,11 +435,11 @@ const About = () => {
               tag="h2"
               text="CLEAN ARCHITECTURE. HIGH-THROUGHPUT SYSTEMS."
               className="about-heading"
-              splitType="words"
-              from={{ opacity: 0, y: 36, filter: "blur(5px)" }}
+              splitType="words, chars"
+              from={{ opacity: 0, y: 40, filter: "blur(8px)" }}
               to={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              delay={55}
-              duration={0.85}
+              delay={20}
+              duration={0.95}
               ease="power3.out"
               hoverEffect="lift"
               textAlign="left"
