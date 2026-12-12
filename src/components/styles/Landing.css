@@ -19,19 +19,15 @@
   max-width: var(--cMaxWidth);
   min-height: 100svh;
   margin: 0 auto;
-  padding: 82px 0 28px;
+  padding: 76px 0 24px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 18px;
+  gap: 12px;
 }
 
 .hero-split {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  display: contents;
 }
 
 .hero-left,
@@ -42,6 +38,14 @@
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+}
+
+.hero-left {
+  order: 1;
+}
+
+.hero-right {
+  order: 3;
 }
 
 .hero-center-gap {
@@ -171,11 +175,12 @@
   border: 0;
 }
 
-/* Mobile-first: stacked below Name + Role */
+/* Mobile-first: stacked between ABI BINU and Rotating Role */
 .hero-sculpture-stage {
+  order: 2;
   position: relative;
   width: 100%;
-  height: clamp(195px, 28vh, 260px);
+  height: clamp(170px, 24vh, 235px);
   z-index: 1;
   pointer-events: none;
   display: flex;
@@ -190,6 +195,7 @@
 }
 
 .hero-meta-bottom {
+  order: 4;
   position: relative;
   z-index: 2;
   display: flex;
@@ -249,10 +255,18 @@
 
   .hero-split {
     flex: 1;
+    position: relative;
+    z-index: 2;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(240px, 30%) minmax(0, 1fr);
     align-items: center;
     gap: 24px;
+  }
+
+  .hero-left,
+  .hero-right,
+  .hero-meta-bottom {
+    order: initial;
   }
 
   .hero-center-gap {
@@ -289,6 +303,7 @@
   }
 
   .hero-sculpture-stage {
+    order: initial;
     position: absolute;
     inset: 0;
     height: auto;

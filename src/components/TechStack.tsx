@@ -237,14 +237,41 @@ function SphereGeo({ scale, material, isActive, isCompact }: SphereProps) {
     if (!isActive || !api.current) return;
     const dt = Math.min(0.05, delta);
     const pos = api.current.translation();
+
+    // Rescue any ball displaced far outside the viewport
+    const distSq = pos.x * pos.x + pos.y * pos.y + pos.z * pos.z;
+    if (distSq > 900) {
+      api.current.setTranslation({ x: 0, y: -5, z: 0 }, true);
+      api.current.setLinvel({ x: 0, y: 2, z: 0 }, true);
+      return;
+    }
+
+    // Cap linear velocity so sudden tap depenetration never launches balls into orbit
+    const vel = api.current.linvel();
+    const maxSpeed = isCompact ? 10.5 : 18;
+    const speedSq = vel.x * vel.x + vel.y * vel.y + vel.z * vel.z;
+    if (speedSq > maxSpeed * maxSpeed) {
+      const ratio = maxSpeed / Math.sqrt(speedSq);
+      api.current.setLinvel(
+        { x: vel.x * ratio, y: vel.y * ratio, z: vel.z * ratio },
+        true
+      );
+    }
+
+    const pullX = isCompact ? 62 : 46;
+    const pullY = isCompact ? 68 : 62;
+    const pullZ = 48;
+
+    // Distance-scaled centering pull keeps spheres inside mobile & desktop bounds
+    const radialScale = 1 + Math.min(2.5, Math.sqrt(distSq) * 0.14);
     impulseVec
       .set(pos.x, pos.y, pos.z)
       .normalize()
       .multiplyScalar(-1)
       .set(
-        impulseVec.x * 46 * dt * effectiveScale,
-        impulseVec.y * 62 * dt * effectiveScale,
-        impulseVec.z * 46 * dt * effectiveScale
+        impulseVec.x * pullX * radialScale * dt * effectiveScale,
+        impulseVec.y * pullY * radialScale * dt * effectiveScale,
+        impulseVec.z * pullZ * radialScale * dt * effectiveScale
       );
 
     api.current.applyImpulse(impulseVec, true);
@@ -272,6 +299,7 @@ function SphereGeo({ scale, material, isActive, isCompact }: SphereProps) {
 
 type PointerProps = {
   isActive: boolean;
+  isCompact: boolean;
   canvasRef: RefObject<HTMLDivElement>;
 };
 
@@ -300,11 +328,12 @@ function ResponsiveCamera({
 }
 
 /** Tracks window pointer coordinates relative to the oversized canvas so adjacent section links remain clickable. */
-function Pointer({ isActive, canvasRef }: PointerProps) {
+function Pointer({ isActive, isCompact, canvasRef }: PointerProps) {
   const ref = useRef<RapierRigidBody>(null);
   const { viewport } = useThree();
   const targetVec = useMemo(() => new THREE.Vector3(100, 100, 100), []);
   const desiredVec = useMemo(() => new THREE.Vector3(100, 100, 100), []);
+  const stepVec = useMemo(() => new THREE.Vector3(), []);
   const pointerNdc = useRef({ x: 0, y: 0, active: false, wasActive: false });
 
   useEffect(() => {
@@ -360,10 +389,14 @@ function Pointer({ isActive, canvasRef }: PointerProps) {
     if (!isActive || !ref.current) return;
     const state = pointerNdc.current;
     if (!state.active) {
-      state.wasActive = false;
-      desiredVec.set(100, 100, 100);
-      targetVec.copy(desiredVec);
-      ref.current.setNextKinematicTranslation(targetVec);
+      if (state.wasActive) {
+        state.wasActive = false;
+        desiredVec.set(100, 100, 100);
+        targetVec.copy(desiredVec);
+        // Zero-velocity teleport offscreen so release never flings nearby balls
+        ref.current.setTranslation(targetVec, false);
+        ref.current.setNextKinematicTranslation(targetVec);
+      }
       return;
     }
 
@@ -375,9 +408,18 @@ function Pointer({ isActive, canvasRef }: PointerProps) {
     if (!state.wasActive) {
       targetVec.copy(desiredVec);
       state.wasActive = true;
-    } else {
-      targetVec.lerp(desiredVec, 0.24);
+      // Zero-velocity placement on initial tap/enter so Rapier does not compute Mach-speed impact from [100,100,100]
+      ref.current.setTranslation(targetVec, true);
+      ref.current.setNextKinematicTranslation(targetVec);
+      return;
     }
+
+    stepVec.subVectors(desiredVec, targetVec).multiplyScalar(0.24);
+    const maxStep = isCompact ? 0.65 : 1.1;
+    if (stepVec.lengthSq() > maxStep * maxStep) {
+      stepVec.setLength(maxStep);
+    }
+    targetVec.add(stepVec);
     ref.current.setNextKinematicTranslation(targetVec);
   });
 
@@ -388,7 +430,7 @@ function Pointer({ isActive, canvasRef }: PointerProps) {
       colliders={false}
       ref={ref}
     >
-      <BallCollider args={[2.2]} />
+      <BallCollider args={[isCompact ? 1.25 : 2.1]} />
     </RigidBody>
   );
 }
@@ -651,7 +693,11 @@ function TechStackScene({
         color="#E5E5E0"
       />
       <Physics gravity={[0, 0, 0]} paused={!isActive}>
-        <Pointer isActive={isActive} canvasRef={canvasWrapperRef} />
+        <Pointer
+          isActive={isActive}
+          isCompact={isCompact}
+          canvasRef={canvasWrapperRef}
+        />
         {spheres.map((props, i) => (
           <SphereGeo
             key={i}
