@@ -1,21 +1,22 @@
 .work-section {
   background-color: var(--bg-dark);
   color: var(--text-light);
-  padding: 112px 0 144px;
+  padding: 96px 0 112px;
   position: relative;
+  overflow-x: clip;
 }
 
 .work-inner {
   display: flex;
   flex-direction: column;
-  gap: 56px;
+  gap: 48px;
 }
 
 .work-header {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding-bottom: 40px;
+  padding-bottom: 32px;
   border-bottom: 1px solid var(--border-dark);
 }
 
@@ -28,10 +29,11 @@
 .work-heading {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(36px, 5.4vw, 76px);
+  font-size: clamp(2rem, 8.5vw, 4.75rem);
   line-height: 0.94;
   letter-spacing: -0.04em;
   color: var(--text-light);
+  overflow-wrap: break-word;
 }
 
 .work-subheading {
@@ -41,23 +43,21 @@
   color: var(--text-muted);
 }
 
+/* Mobile-first: normal vertical stack (zero sticky overlap) */
 .work-stack {
   display: flex;
   flex-direction: column;
-  gap: 36px;
+  gap: 32px;
   position: relative;
 }
 
 .work-card {
-  position: sticky;
-  top: calc(76px + var(--card-index, 0) * 10px);
-  background-color: var(--surface-dark);
+  position: relative;
+  top: auto;
+  background-color: #0d0d0d;
   border: 1px solid var(--border-dark);
   border-radius: 16px;
-  padding: 18px;
-  transform-origin: top center;
-  will-change: transform, opacity;
-  box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.85);
+  padding: 20px;
 }
 
 .work-card-meta {
@@ -65,9 +65,9 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  padding-bottom: 18px;
-  margin-bottom: 22px;
+  gap: 10px;
+  padding-bottom: 16px;
+  margin-bottom: 20px;
   border-bottom: 1px solid var(--border-dark);
 }
 
@@ -84,7 +84,7 @@
 .work-card-body {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 28px;
+  gap: 24px;
   align-items: stretch;
 }
 
@@ -92,17 +92,19 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 20px;
+  gap: 18px;
+  min-width: 0;
 }
 
 .work-card-title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(26px, 3.2vw, 44px);
+  font-size: clamp(1.5rem, 6.2vw, 2.75rem);
   line-height: 0.98;
   letter-spacing: -0.04em;
   color: var(--text-light);
   margin-bottom: 8px;
+  overflow-wrap: break-word;
 }
 
 .work-card-subtitle {
@@ -159,7 +161,7 @@
 .work-card-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   padding-top: 4px;
 }
 
@@ -168,7 +170,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 20px;
+  padding: 11px 18px;
   border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -196,19 +198,22 @@
   opacity: 0.72;
 }
 
+/* Terminal / Architecture Preview Block */
 .work-preview-frame {
   border: 1px solid var(--border-dark);
   border-radius: 10px;
-  background-color: var(--bg-dark);
+  background-color: #000000;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .work-preview-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--border-dark);
 }
@@ -216,11 +221,13 @@
 .work-preview-code {
   font-size: 10px;
   color: var(--text-muted);
+  overflow-wrap: break-word;
 }
 
 .work-preview-dots {
   display: inline-flex;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .work-preview-dots i {
@@ -231,59 +238,82 @@
   display: block;
 }
 
-.work-preview-media {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  overflow: hidden;
-  background-color: #000000;
-}
-
-.work-preview-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  filter: grayscale(100%) contrast(1.08) brightness(0.84);
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.4s ease;
-}
-
-.work-card:hover .work-preview-media img {
-  transform: scale(1.03);
-  filter: grayscale(100%) contrast(1.12) brightness(0.92);
-}
-
-.work-preview-grid-overlay {
-  position: absolute;
-  inset: 0;
+.work-preview-terminal {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 16px;
+  gap: 18px;
   background-image: linear-gradient(
       to right,
-      rgba(255, 255, 255, 0.04) 1px,
+      rgba(255, 255, 255, 0.025) 1px,
       transparent 1px
     ),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 40px 40px;
-  pointer-events: none;
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
-.work-crosshair {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border-color: rgba(244, 244, 242, 0.35);
-  border-style: solid;
+.work-preview-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.work-crosshair-tl {
-  top: 12px;
-  left: 12px;
-  border-width: 1px 0 0 1px;
+.work-terminal-line {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background-color: #0d0d0d;
+  border: 1px solid var(--border-dark);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
 }
 
-.work-crosshair-br {
-  bottom: 12px;
-  right: 12px;
-  border-width: 0 1px 1px 0;
+.work-terminal-prefix {
+  color: var(--text-muted);
+}
+
+.work-terminal-text {
+  color: var(--text-light);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.work-terminal-badge {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background-color: var(--accent-pill);
+  color: var(--text-dark);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.work-preview-footer {
+  padding-top: 12px;
+  border-top: 1px solid var(--border-dark);
+}
+
+.work-preview-footer .mono-label {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* Sticky stacking strictly on desktop (>= 768px) */
+@media only screen and (min-width: 768px) {
+  .work-card {
+    position: sticky;
+    top: calc(88px + var(--card-index, 0) * 18px);
+    padding: 32px;
+    transform-origin: top center;
+    will-change: transform, opacity;
+    box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.85);
+  }
 }
 
 @media only screen and (min-width: 900px) {

@@ -4,7 +4,8 @@
   min-height: 100svh;
   background-color: var(--bg-dark);
   color: var(--text-light);
-  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: hidden;
   display: flex;
   flex-direction: column;
   justify-content: stretch;
@@ -54,11 +55,12 @@
 .hero-name {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(54px, 14vw, 128px);
+  font-size: clamp(2.75rem, 13vw, 7.75rem);
   line-height: 0.9;
   letter-spacing: -0.04em;
   text-transform: uppercase;
   color: var(--text-light);
+  overflow-wrap: break-word;
 }
 
 .hero-display-line {

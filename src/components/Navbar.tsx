@@ -9,8 +9,16 @@ gsap.registerPlugin(ScrollTrigger);
 
 export let lenisInstance: Lenis | null = null;
 
+const NAV_ITEMS = [
+  { index: "01", label: "CAPABILITIES", href: "#about" },
+  { index: "02", label: "WORK", href: "#work" },
+  { index: "03", label: "STACK", href: "#techstack" },
+  { index: "04", label: "CONTACT", href: "#contact" },
+];
+
 const Navbar = () => {
   const [isLightSection, setIsLightSection] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const lenis = new Lenis({
@@ -55,22 +63,13 @@ const Navbar = () => {
     const handleResize = () => {
       ScrollTrigger.refresh();
       updateNavbarTheme();
+      if (window.innerWidth >= 768) {
+        setMenuOpen(false);
+      }
     };
     window.addEventListener("resize", handleResize);
 
-    const links = document.querySelectorAll(".header ul a[data-href]");
-    const onLinkClick = (e: Event) => {
-      e.preventDefault();
-      const target = e.currentTarget as HTMLAnchorElement;
-      const section = target.getAttribute("data-href");
-      if (section) {
-        lenis.scrollTo(section, { offset: 0 });
-      }
-    };
-    links.forEach((elem) => elem.addEventListener("click", onLinkClick));
-
     return () => {
-      links.forEach((elem) => elem.removeEventListener("click", onLinkClick));
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("scroll", updateNavbarTheme);
       gsap.ticker.remove(tick);
@@ -79,59 +78,141 @@ const Navbar = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
   const handleTopClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
+    setMenuOpen(false);
     lenisInstance?.scrollTo(0);
   };
 
+  const handleSectionLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) => {
+    e.preventDefault();
+    setMenuOpen(false);
+    if (lenisInstance) {
+      lenisInstance.start();
+      lenisInstance.scrollTo(href, { offset: 0 });
+    } else {
+      document.querySelector(href)?.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   return (
-    <header className={`header ${isLightSection ? "header-light" : ""}`}>
-      <div className="header-inner">
-        <a
-          href="#hero"
-          onClick={handleTopClick}
-          className="navbar-title"
-          data-cursor="disable"
-        >
-          ABI BINU
-        </a>
-        <nav aria-label="Primary Navigation">
-          <ul>
-            <li>
-              <a data-href="#about" href="#about">
-                <HoverLinks text="CAPABILITIES" />
-              </a>
-            </li>
-            <li>
-              <a data-href="#work" href="#work">
-                <HoverLinks text="WORK" />
-              </a>
-            </li>
-            <li className="nav-stack-item">
-              <a data-href="#techstack" href="#techstack">
-                <HoverLinks text="STACK" />
-              </a>
-            </li>
-            <li>
-              <a data-href="#contact" href="#contact">
-                <HoverLinks text="CONTACT" />
-              </a>
-            </li>
-            <li>
-              <a
-                href={`${import.meta.env.BASE_URL}resume.pdf`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="navbar-resume-pill"
-                data-cursor="disable"
-              >
-                RESUME ↗
-              </a>
-            </li>
-          </ul>
+    <>
+      <header className={`header ${isLightSection && !menuOpen ? "header-light" : ""}`}>
+        <div className="header-inner">
+          <a
+            href="#hero"
+            onClick={handleTopClick}
+            className="navbar-title"
+            data-cursor="disable"
+          >
+            ABI BINU
+          </a>
+
+          <nav aria-label="Primary Navigation" className="navbar-desktop-nav">
+            <ul>
+              {NAV_ITEMS.map((item) => (
+                <li key={item.href}>
+                  <a
+                    href={item.href}
+                    onClick={(e) => handleSectionLinkClick(e, item.href)}
+                  >
+                    <HoverLinks text={item.label} />
+                  </a>
+                </li>
+              ))}
+              <li>
+                <a
+                  href={`${import.meta.env.BASE_URL}resume.pdf`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="navbar-resume-pill"
+                  data-cursor="disable"
+                >
+                  RESUME ↗
+                </a>
+              </li>
+            </ul>
+          </nav>
+
+          <div className="navbar-mobile-actions">
+            <a
+              href={`${import.meta.env.BASE_URL}resume.pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="navbar-resume-pill"
+              data-cursor="disable"
+            >
+              RESUME ↗
+            </a>
+            <button
+              type="button"
+              className="navbar-menu-btn"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-nav-drawer"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              data-cursor="disable"
+            >
+              {menuOpen ? "CLOSE" : "MENU"}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div
+        id="mobile-nav-drawer"
+        className={`mobile-drawer ${menuOpen ? "is-open" : ""}`}
+        aria-hidden={!menuOpen}
+      >
+        <nav aria-label="Mobile Navigation" className="mobile-drawer-nav">
+          {NAV_ITEMS.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="mobile-drawer-link"
+              onClick={(e) => handleSectionLinkClick(e, item.href)}
+              tabIndex={menuOpen ? 0 : -1}
+            >
+              <span className="mono-label mobile-drawer-index">
+                {item.index}
+              </span>
+              <span className="mobile-drawer-label">{item.label}</span>
+            </a>
+          ))}
         </nav>
+
+        <div className="mobile-drawer-footer">
+          <a
+            href={`${import.meta.env.BASE_URL}resume.pdf`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mobile-drawer-resume"
+            onClick={() => setMenuOpen(false)}
+            tabIndex={menuOpen ? 0 : -1}
+          >
+            OPEN RESUME ↗
+          </a>
+          <span className="mono-label mobile-drawer-meta">
+            ABIBINUOFFICIAL@GMAIL.COM · KERALAM, INDIA
+          </span>
+        </div>
       </div>
-    </header>
+    </>
   );
 };
 

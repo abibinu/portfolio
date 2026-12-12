@@ -1,9 +1,10 @@
 .about-section {
   background-color: var(--bg-light);
   color: var(--text-dark);
-  padding: 112px 0 128px;
+  padding: 96px 0 112px;
   position: relative;
   z-index: 4;
+  overflow-x: clip;
   border-bottom: 1px solid var(--border-light);
 }
 
@@ -28,11 +29,13 @@
 .about-heading {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(32px, 4.6vw, 64px);
+  font-size: clamp(1.5rem, 6.2vw, 4rem);
   line-height: 0.96;
   letter-spacing: -0.04em;
   color: var(--text-dark);
-  margin-bottom: 24px;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  margin-bottom: 20px;
 }
 
 .about-lead {
@@ -138,7 +141,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding-left: 50px;
+  padding-left: 0;
 }
 
 .capability-description {

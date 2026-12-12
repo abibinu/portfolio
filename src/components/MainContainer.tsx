@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import About from "./About";
 import Contact from "./Contact";
 import Cursor from "./Cursor";
@@ -14,9 +14,6 @@ const TechStack = lazy(() => import("./TechStack"));
 
 const MainContainer = () => {
   const { setLoading } = useLoading();
-  const [isDesktopView, setIsDesktopView] = useState<boolean>(
-    window.innerWidth > 768
-  );
 
   useEffect(() => {
     setLoading(0);
@@ -35,7 +32,6 @@ const MainContainer = () => {
   useEffect(() => {
     const resizeHandler = () => {
       setSplitText();
-      setIsDesktopView(window.innerWidth > 768);
     };
     resizeHandler();
     window.addEventListener("resize", resizeHandler);
@@ -51,11 +47,9 @@ const MainContainer = () => {
       <Landing />
       <About />
       <Work />
-      {isDesktopView && (
-        <Suspense fallback={null}>
-          <TechStack />
-        </Suspense>
-      )}
+      <Suspense fallback={null}>
+        <TechStack />
+      </Suspense>
       <Contact />
     </div>
   );

@@ -3,7 +3,7 @@ import { MdArrowOutward } from "react-icons/md";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import WorkImage from "./WorkImage";
+import WorkImage, { PreviewLine } from "./WorkImage";
 import "./styles/Work.css";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -19,12 +19,11 @@ interface ProjectItem {
   outcome: string;
   stack: string[];
   diagramLabel: string;
-  image: string;
+  previewLines: PreviewLine[];
+  previewFooter: string;
   liveUrl?: string;
   sourceUrl: string;
 }
-
-const baseUrl = import.meta.env.BASE_URL;
 
 const PROJECTS: ProjectItem[] = [
   {
@@ -41,7 +40,13 @@ const PROJECTS: ProjectItem[] = [
       "Delivered an enterprise-grade simulation platform backed by a scalable PostgreSQL schema and maintainable, decoupled domain services.",
     stack: ["React.js", "ASP.NET Core", "PostgreSQL", "Clean Architecture", "C#"],
     diagramLabel: "ENTERPRISE SIMULATION ARCHITECTURE",
-    image: `${baseUrl}images/placeholder.webp`,
+    previewLines: [
+      { prefix: "01", text: "React.js Client -> REST API", badge: "UI" },
+      { prefix: "02", text: "ASP.NET Core Application Layer", badge: "CQRS" },
+      { prefix: "03", text: "Domain Entities & Simulation Rules", badge: "CORE" },
+      { prefix: "04", text: "PostgreSQL Transaction & Analytics DB", badge: "DATA" },
+    ],
+    previewFooter: "CLEAN ARCHITECTURE · STRICT LAYER DECOUPLING",
     sourceUrl: "https://github.com/abibinu/AegisTrader",
   },
   {
@@ -58,7 +63,13 @@ const PROJECTS: ProjectItem[] = [
       "Implemented centralized JWT validation, System.Threading.RateLimiting fixed-window throttling, X-Correlation-ID tracing, and standardized JSON error handling.",
     stack: ["C#", ".NET 10", "YARP", "ASP.NET Core", "JWT", "Rate Limiting"],
     diagramLabel: "YARP EDGE PROXY PIPELINE",
-    image: `${baseUrl}images/placeholder.webp`,
+    previewLines: [
+      { prefix: "IN", text: "Edge JWT Auth & Fixed-Window Limiter", badge: "429" },
+      { prefix: "ID", text: "Inject X-Correlation-ID Header", badge: "TRACE" },
+      { prefix: "RT", text: "YARP Dynamic Cluster Load Balancer", badge: "PROXY" },
+      { prefix: "ER", text: "Unified JSON Exception Middleware", badge: "RESILIENT" },
+    ],
+    previewFooter: ".NET 10 · YARP REVERSE PROXY · DDOS DEFENSE",
     sourceUrl: "https://github.com/abibinu/api-gateway",
   },
   {
@@ -75,7 +86,13 @@ const PROJECTS: ProjectItem[] = [
       "Automated real-time feed ingestion and logic-driven execution workflows directly against live MetaTrader 5 data.",
     stack: ["Python", "MetaTrader 5", "Real-Time Streams", "Algorithmic Logic"],
     diagramLabel: "MT5 REAL-TIME DATA PARSER",
-    image: `${baseUrl}images/placeholder.webp`,
+    previewLines: [
+      { prefix: "$", text: "mt5.initialize() -> stream_connected", badge: "LIVE" },
+      { prefix: ">", text: "parse_tick_buffer(symbol='M1', window=64)", badge: "0.4ms" },
+      { prefix: ">", text: "evaluate_order_block(imbalance=True)", badge: "SIGNAL" },
+      { prefix: ">", text: "dispatch_execution_workflow()", badge: "AUTO" },
+    ],
+    previewFooter: "PYTHON · METATRADER 5 STREAM PIPELINE",
     sourceUrl: "https://github.com/abibinu/m1-ob-scalper",
   },
 ];
@@ -85,23 +102,29 @@ const Work = () => {
 
   useGSAP(
     () => {
-      const cards = gsap.utils.toArray<HTMLElement>(".work-card");
-      cards.forEach((card, idx) => {
-        if (idx === cards.length - 1) return;
-        const nextCard = cards[idx + 1];
-        gsap.to(card, {
-          scale: 0.94,
-          opacity: 0.72,
-          ease: "none",
-          scrollTrigger: {
-            trigger: nextCard,
-            start: "top 82%",
-            end: "top 18%",
-            scrub: true,
-            invalidateOnRefresh: true,
-          },
+      const mm = gsap.matchMedia();
+
+      mm.add("(min-width: 768px)", () => {
+        const cards = gsap.utils.toArray<HTMLElement>(".work-card");
+        cards.forEach((card, idx) => {
+          if (idx === cards.length - 1) return;
+          const nextCard = cards[idx + 1];
+          gsap.to(card, {
+            scale: 0.94,
+            opacity: 0.72,
+            ease: "none",
+            scrollTrigger: {
+              trigger: nextCard,
+              start: "top 82%",
+              end: "top 18%",
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          });
         });
       });
+
+      return () => mm.revert();
     },
     { scope: sectionRef }
   );
@@ -206,10 +229,9 @@ const Work = () => {
 
                 <WorkImage
                   index={project.index}
-                  title={project.title}
-                  image={project.image}
-                  alt={`${project.title} system preview`}
                   diagramLabel={project.diagramLabel}
+                  lines={project.previewLines}
+                  footerNote={project.previewFooter}
                 />
               </div>
             </article>

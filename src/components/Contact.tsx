@@ -95,18 +95,34 @@ const Contact = () => {
           </div>
 
           <div className="footer-bottom-bar">
-            <span className="mono-label footer-meta">
-              SOFTWARE DEVELOPER · KERALAM, INDIA · +91 85906 57748
-            </span>
-            <span className="mono-label footer-meta">© 2026 ABI BINU</span>
-            <button
-              type="button"
-              onClick={handleBackToTop}
-              className="footer-top-btn"
-              data-cursor="disable"
-            >
-              BACK TO TOP ↑
-            </button>
+            <div className="footer-meta-group">
+              <span className="mono-label footer-meta">SOFTWARE DEVELOPER</span>
+              <span className="mono-label footer-meta-sep" aria-hidden="true">
+                ·
+              </span>
+              <span className="mono-label footer-meta">KERALAM, INDIA</span>
+              <span className="mono-label footer-meta-sep" aria-hidden="true">
+                ·
+              </span>
+              <a
+                href="tel:+918590657748"
+                className="mono-label footer-meta footer-phone"
+                data-cursor="disable"
+              >
+                +91 85906 57748
+              </a>
+            </div>
+            <div className="footer-actions-group">
+              <span className="mono-label footer-meta">© 2026 ABI BINU</span>
+              <button
+                type="button"
+                onClick={handleBackToTop}
+                className="footer-top-btn"
+                data-cursor="disable"
+              >
+                BACK TO TOP ↑
+              </button>
+            </div>
           </div>
         </div>
       </footer>
