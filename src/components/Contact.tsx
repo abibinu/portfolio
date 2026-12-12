@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { lenisInstance } from "./Navbar";
 import SplitText from "./SplitText";
+import WarpText from "./WarpText";
 import "./styles/Contact.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -136,8 +137,32 @@ const Contact = () => {
 
       <footer className="site-footer">
         <div className="section-container footer-inner">
-          <div className="footer-graphic-lockup" aria-label="Footer Wordmark">
-            <span className="footer-wordmark">ABI BINU</span>
+          <div
+            className="footer-graphic-lockup"
+            aria-label="Footer Wordmark"
+            data-cursor="disable"
+          >
+            <WarpText
+              text="ABI BINU"
+              className="footer-warp-text"
+              color="#F4F4F2"
+              fontFamily="'Syne', sans-serif"
+              fontWeight={800}
+              fontSize="clamp(2.75rem, 11.5vw, 10.5rem)"
+              letterSpacing="-0.04em"
+              warpStrength={0.08}
+              warpScale={1.7}
+              speed={0.55}
+              lens="bulge"
+              pointerInfluence={0.42}
+              pointerStrength={0.38}
+              refraction={0}
+              chromatic={0}
+              idleDrift={0.2}
+              ripple
+              clickRipple
+              intro
+            />
           </div>
 
           <div className="footer-bottom-bar">

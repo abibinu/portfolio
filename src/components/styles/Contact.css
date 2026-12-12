@@ -123,22 +123,15 @@
 }
 
 .footer-graphic-lockup {
-  padding-bottom: 40px;
+  padding-bottom: 32px;
   border-bottom: 1px solid var(--border-dark);
   overflow: hidden;
 }
 
-.footer-wordmark {
-  display: block;
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(2rem, 9.2vw, 9rem);
-  line-height: 0.9;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
-  color: var(--text-light);
-  max-width: 100%;
-  overflow-wrap: break-word;
+.footer-warp-text {
+  height: clamp(110px, 16vw, 220px);
+  min-height: 110px;
+  cursor: pointer;
 }
 
 .footer-bottom-bar {
