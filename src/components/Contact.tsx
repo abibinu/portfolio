@@ -1,6 +1,12 @@
+import { useEffect, useRef } from "react";
 import { MdArrowOutward } from "react-icons/md";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { lenisInstance } from "./Navbar";
+import SplitText from "./SplitText";
 import "./styles/Contact.css";
+
+gsap.registerPlugin(ScrollTrigger);
 
 interface ContactLink {
   index: string;
@@ -41,23 +47,63 @@ const CONTACT_LINKS: ContactLink[] = [
 ];
 
 const Contact = () => {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = wrapperRef.current;
+    if (!el) return;
+
+    const ctx = gsap.context(() => {
+      const rows = gsap.utils.toArray<HTMLElement>(".contact-link-row");
+      if (rows.length > 0) {
+        gsap.fromTo(
+          rows,
+          { y: 24, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.6,
+            stagger: 0.08,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: ".contact-links-grid",
+              start: "top 86%",
+              once: true,
+            },
+          }
+        );
+      }
+    }, wrapperRef);
+
+    return () => ctx.revert();
+  }, []);
+
   const handleBackToTop = () => {
     lenisInstance?.scrollTo(0);
   };
 
   return (
-    <div id="contact">
+    <div id="contact" ref={wrapperRef}>
       <section className="contact-section">
         <div className="section-container contact-inner">
           <div className="contact-top">
             <span className="mono-label contact-kicker">
               04 // KERALAM, INDIA · +91 85906 57748
             </span>
-            <h2 className="contact-heading">
-              LET&apos;S GET
-              <br />
-              IN TOUCH
-            </h2>
+            <SplitText
+              tag="h2"
+              text="LET'S GET IN TOUCH"
+              className="contact-heading"
+              splitType="words, chars"
+              from={{ opacity: 0, y: 44, filter: "blur(8px)" }}
+              to={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              delay={28}
+              duration={1.05}
+              ease="power3.out"
+              hoverEffect="lift"
+              textAlign="left"
+              rootMargin="-40px"
+            />
             <p className="contact-lead">
               Open to Software Developer, Backend Engineer, and Full-Stack
               (.NET &amp; React) roles and collaborative engineering builds.

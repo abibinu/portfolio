@@ -410,7 +410,7 @@ const TechStack = () => {
   return (
     <section className="techstack" id="techstack" ref={containerRef}>
       <div className="techstack-header">
-        <span className="mono-label">03 // CORE TECHNOLOGIES</span>
+        <span className="mono-label">02 // CORE TECHNOLOGIES</span>
         <span className="techstack-hint">
           {isCompact ? "TAP & SCROLL TO EXPLORE" : "MOVE POINTER TO INTERACT"}
         </span>

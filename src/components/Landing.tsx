@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useLoading } from "../context/LoadingProvider";
 import HeroSculpture from "./HeroSculpture";
+import TechText from "./TechText";
 import "./styles/Landing.css";
 
 const ROLES = [
@@ -71,9 +72,53 @@ const Landing = () => {
         <div className="hero-split">
           <div className="hero-left">
             <span className="mono-label hero-eyebrow">HELLO, I&apos;M</span>
-            <h1 className="hero-name">
-              <span className="hero-display-line">ABI</span>
-              <span className="hero-display-line">BINU</span>
+            <h1 className="hero-name-lockup" aria-label="ABI BINU">
+              <div
+                className="hero-techtext-line hero-display-line"
+                data-cursor="disable"
+              >
+                <TechText
+                  text="ABI"
+                  fontFamily="'Syne', sans-serif"
+                  fontWeight={800}
+                  fontSize={150}
+                  letterSpacing={-0.05}
+                  align="left"
+                  color="#F4F4F2"
+                  accentColor="#E5E5E0"
+                  reveal="letter"
+                  dashLength={4}
+                  dashGap={2}
+                  specks={15}
+                  intro="none"
+                  introDuration={2}
+                  clickKick
+                  guides={false}
+                />
+              </div>
+              <div
+                className="hero-techtext-line hero-display-line"
+                data-cursor="disable"
+              >
+                <TechText
+                  text="BINU"
+                  fontFamily="'Syne', sans-serif"
+                  fontWeight={800}
+                  fontSize={150}
+                  letterSpacing={-0.05}
+                  align="left"
+                  color="#F4F4F2"
+                  accentColor="#E5E5E0"
+                  reveal="letter"
+                  dashLength={4}
+                  dashGap={2}
+                  specks={15}
+                  intro="none"
+                  introDuration={2}
+                  clickKick
+                  guides={false}
+                />
+              </div>
             </h1>
           </div>
 

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import About from "./About";
 import Contact from "./Contact";
 import Cursor from "./Cursor";
@@ -13,7 +14,7 @@ import setSplitText from "./utils/splitText";
 const TechStack = lazy(() => import("./TechStack"));
 
 const MainContainer = () => {
-  const { setLoading } = useLoading();
+  const { isLoading, setLoading } = useLoading();
 
   useEffect(() => {
     setLoading(0);
@@ -29,16 +30,41 @@ const MainContainer = () => {
     };
   }, [setLoading]);
 
+  // Refresh ScrollTrigger once after fonts load, preloader exits, and horizontal viewport resizes
   useEffect(() => {
-    const resizeHandler = () => {
-      setSplitText();
+    if (isLoading) return;
+
+    let rafId = 0;
+    let lastWidth = window.innerWidth;
+
+    const scheduleRefresh = () => {
+      window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
     };
-    resizeHandler();
+
+    scheduleRefresh();
+    const settleTimer = window.setTimeout(scheduleRefresh, 400);
+
+    if (document.fonts) {
+      document.fonts.ready.then(scheduleRefresh);
+    }
+
+    const resizeHandler = () => {
+      if (window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
+      setSplitText();
+      scheduleRefresh();
+    };
     window.addEventListener("resize", resizeHandler);
+
     return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(settleTimer);
       window.removeEventListener("resize", resizeHandler);
     };
-  }, []);
+  }, [isLoading]);
 
   return (
     <div className="container-main">
@@ -46,10 +72,10 @@ const MainContainer = () => {
       <Navbar />
       <Landing />
       <About />
-      <Work />
       <Suspense fallback={null}>
         <TechStack />
       </Suspense>
+      <Work />
       <Contact />
     </div>
   );

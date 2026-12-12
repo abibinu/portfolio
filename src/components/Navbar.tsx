@@ -11,8 +11,8 @@ export let lenisInstance: Lenis | null = null;
 
 const NAV_ITEMS = [
   { index: "01", label: "CAPABILITIES", href: "#about" },
-  { index: "02", label: "WORK", href: "#work" },
-  { index: "03", label: "STACK", href: "#techstack" },
+  { index: "02", label: "STACK", href: "#techstack" },
+  { index: "03", label: "WORK", href: "#work" },
   { index: "04", label: "CONTACT", href: "#contact" },
 ];
 

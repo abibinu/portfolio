@@ -32,6 +32,16 @@
   overflow-wrap: break-word;
 }
 
+.contact-heading-mask {
+  display: block;
+  overflow: hidden;
+}
+
+.contact-heading-line {
+  display: block;
+  will-change: transform, clip-path;
+}
+
 .contact-lead {
   max-width: 520px;
   font-size: 16px;

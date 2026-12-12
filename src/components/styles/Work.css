@@ -36,11 +36,54 @@
   overflow-wrap: break-word;
 }
 
+.work-reveal-mask {
+  display: block;
+  overflow: hidden;
+}
+
+.work-heading-line,
+.work-reveal-line {
+  display: block;
+  will-change: transform, clip-path;
+}
+
 .work-subheading {
   max-width: 440px;
   font-size: 15px;
   line-height: 1.6;
   color: var(--text-muted);
+}
+
+.work-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.work-filter-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-dark);
+  background-color: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color 0.25s ease, color 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.work-filter-pill:hover {
+  color: var(--text-light);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.work-filter-pill.is-active {
+  background-color: var(--accent-pill);
+  color: var(--text-dark);
+  border-color: var(--accent-pill);
 }
 
 /* Mobile-first: normal vertical stack (zero sticky overlap) */
@@ -304,13 +347,18 @@
   color: var(--text-muted);
 }
 
-/* Sticky stacking strictly on desktop (>= 768px) */
+/* Sticky stacking + 3D perspective strictly on desktop (>= 768px) */
 @media only screen and (min-width: 768px) {
+  .work-stack {
+    perspective: 1200px;
+  }
+
   .work-card {
     position: sticky;
-    top: calc(88px + var(--card-index, 0) * 18px);
+    top: calc(84px + var(--card-index, 0) * 12px);
     padding: 32px;
     transform-origin: top center;
+    transform-style: preserve-3d;
     will-change: transform, opacity;
     box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.85);
   }
@@ -328,7 +376,7 @@
   }
 
   .work-card {
-    top: calc(92px + var(--card-index, 0) * 20px);
+    top: calc(84px + var(--card-index, 0) * 12px);
     padding: 36px 40px;
   }
 

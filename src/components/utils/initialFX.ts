@@ -2,7 +2,8 @@ import gsap from "gsap";
 import { lenisInstance } from "../Navbar";
 
 export function initialFX() {
-  document.body.style.overflowY = "auto";
+  document.documentElement.style.overflowY = "auto";
+  document.body.style.overflowY = "visible";
   lenisInstance?.start();
   document.getElementsByTagName("main")[0]?.classList.add("main-active");
 
