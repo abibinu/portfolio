@@ -453,12 +453,11 @@ const TechStack = () => {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // Pre-warm WebGL + Rapier WASM during idle after preloader so scrolling past Certificates has zero hitch
+  // Pre-warm WebGL + Rapier WASM only after Hero entrance settles (or when scrolling down)
   useEffect(() => {
     if (isLoading || shouldMountCanvas) return;
 
     let idleId = 0;
-    let timerId = 0;
     const win = window as Window & {
       requestIdleCallback?: (
         cb: () => void,
@@ -467,15 +466,15 @@ const TechStack = () => {
       cancelIdleCallback?: (id: number) => void;
     };
 
-    timerId = window.setTimeout(() => {
+    const timerId = window.setTimeout(() => {
       if (win.requestIdleCallback) {
         idleId = win.requestIdleCallback(() => setShouldMountCanvas(true), {
-          timeout: 1200,
+          timeout: 1500,
         });
       } else {
         setShouldMountCanvas(true);
       }
-    }, 650);
+    }, 2200);
 
     return () => {
       window.clearTimeout(timerId);
@@ -495,7 +494,7 @@ const TechStack = () => {
           setShouldMountCanvas(true);
         }
       },
-      { rootMargin: "1200px 0px", threshold: 0.01 }
+      { rootMargin: "1000px 0px", threshold: 0.01 }
     );
 
     const activeObserver = new IntersectionObserver(
@@ -518,6 +517,61 @@ const TechStack = () => {
     };
   }, []);
 
+  return (
+    <section className="techstack" id="techstack" ref={containerRef}>
+      <div className="techstack-header">
+        <span className="mono-label">02 // CORE TECHNOLOGIES</span>
+        <span className="techstack-hint">
+          {isCompact ? "TAP & SCROLL TO EXPLORE" : "MOVE POINTER TO INTERACT"}
+        </span>
+      </div>
+
+      <div className="techstack-stage" ref={stageRef}>
+        <div className="techstack-bg-title" aria-hidden="true">
+          <h2>
+            TECH
+            <br />
+            STACK
+          </h2>
+        </div>
+
+        <TechStackErrorBoundary fallback={<TechStackFallback />}>
+          {contextLost ? (
+            <TechStackFallback />
+          ) : (
+            <div className="tech-canvas-wrapper" ref={canvasWrapperRef}>
+              {shouldMountCanvas && (
+                <TechStackScene
+                  isActive={isActive}
+                  isCompact={isCompact}
+                  stageRef={stageRef}
+                  canvasWrapperRef={canvasWrapperRef}
+                  onContextLost={() => setContextLost(true)}
+                />
+              )}
+            </div>
+          )}
+        </TechStackErrorBoundary>
+      </div>
+    </section>
+  );
+};
+
+interface TechStackSceneProps {
+  isActive: boolean;
+  isCompact: boolean;
+  stageRef: RefObject<HTMLDivElement>;
+  canvasWrapperRef: RefObject<HTMLDivElement>;
+  onContextLost: () => void;
+}
+
+function TechStackScene({
+  isActive,
+  isCompact,
+  stageRef,
+  canvasWrapperRef,
+  onContextLost,
+}: TechStackSceneProps) {
   const { materials, texturePairs } = useMemo(() => {
     const pairs = TECH_STACK_ITEMS.map((spec) =>
       createMatteCeramicTexture(spec)
@@ -548,129 +602,94 @@ const TechStack = () => {
   }, [materials, texturePairs]);
 
   return (
-    <section className="techstack" id="techstack" ref={containerRef}>
-      <div className="techstack-header">
-        <span className="mono-label">02 // CORE TECHNOLOGIES</span>
-        <span className="techstack-hint">
-          {isCompact ? "TAP & SCROLL TO EXPLORE" : "MOVE POINTER TO INTERACT"}
-        </span>
-      </div>
-
-      <div className="techstack-stage" ref={stageRef}>
-        <div className="techstack-bg-title" aria-hidden="true">
-          <h2>
-            TECH
-            <br />
-            STACK
-          </h2>
-        </div>
-
-        <TechStackErrorBoundary fallback={<TechStackFallback />}>
-          {contextLost ? (
-            <TechStackFallback />
-          ) : (
-            <div className="tech-canvas-wrapper" ref={canvasWrapperRef}>
-              {shouldMountCanvas && (
-                <Canvas
-                  frameloop={isActive ? "always" : "demand"}
-                  dpr={[1, 1.5]}
-                  gl={{
-                    alpha: true,
-                    stencil: false,
-                    depth: true,
-                    antialias: true,
-                    powerPreference: "high-performance",
-                  }}
-                  camera={{
-                    position: [0, 0, 20],
-                    fov: isCompact ? 42 : 32.5,
-                    near: 1,
-                    far: 100,
-                  }}
-                  onCreated={(state) => {
-                    state.gl.toneMappingExposure = 1.18;
-                    state.gl.setClearColor(0x000000, 0);
-                    state.gl.compile(state.scene, state.camera);
-                    state.invalidate();
-                    state.gl.domElement.addEventListener(
-                      "webglcontextlost",
-                      (event) => {
-                        event.preventDefault();
-                        setContextLost(true);
-                      }
-                    );
-                  }}
-                  className="tech-canvas"
-                >
-                  <ResponsiveCamera
-                    baseFov={isCompact ? 42 : 32.5}
-                    stageRef={stageRef}
-                  />
-                  <ambientLight intensity={0.42} color="#F4F4F2" />
-                  <directionalLight
-                    position={[6, 16, 12]}
-                    intensity={1.65}
-                    color="#F4F4F2"
-                  />
-                  <directionalLight
-                    position={[14, 10, -14]}
-                    intensity={2.4}
-                    color="#F4F4F2"
-                  />
-                  <directionalLight
-                    position={[-14, -6, -12]}
-                    intensity={2.0}
-                    color="#E5E5E0"
-                  />
-                  <Physics gravity={[0, 0, 0]} paused={!isActive}>
-                    <Pointer
-                      isActive={isActive}
-                      canvasRef={canvasWrapperRef}
-                    />
-                    {spheres.map((props, i) => (
-                      <SphereGeo
-                        key={i}
-                        scale={props.scale}
-                        material={materials[props.materialIndex]}
-                        isActive={isActive}
-                        isCompact={isCompact}
-                      />
-                    ))}
-                  </Physics>
-                  <Environment resolution={64}>
-                    <Lightformer
-                      form="rect"
-                      intensity={2.4}
-                      color="#F4F4F2"
-                      position={[0, 6, 4]}
-                      rotation={[Math.PI / 2.4, 0, 0]}
-                      scale={[12, 4, 1]}
-                    />
-                    <Lightformer
-                      form="rect"
-                      intensity={2.8}
-                      color="#E5E5E0"
-                      position={[-8, 2, -4]}
-                      rotation={[0, Math.PI / 2.2, 0]}
-                      scale={[8, 4, 1]}
-                    />
-                    <Lightformer
-                      form="rect"
-                      intensity={1.8}
-                      color="#F4F4F2"
-                      position={[8, -2, 2]}
-                      rotation={[0, -Math.PI / 2.2, 0]}
-                      scale={[8, 3, 1]}
-                    />
-                  </Environment>
-                </Canvas>
-              )}
-            </div>
-          )}
-        </TechStackErrorBoundary>
-      </div>
-    </section>
+    <Canvas
+      frameloop={isActive ? "always" : "demand"}
+      dpr={[1, 1.5]}
+      gl={{
+        alpha: true,
+        stencil: false,
+        depth: true,
+        antialias: true,
+        powerPreference: "high-performance",
+      }}
+      camera={{
+        position: [0, 0, 20],
+        fov: isCompact ? 42 : 32.5,
+        near: 1,
+        far: 100,
+      }}
+      onCreated={(state) => {
+        state.gl.toneMappingExposure = 1.18;
+        state.gl.setClearColor(0x000000, 0);
+        state.gl.compile(state.scene, state.camera);
+        state.invalidate();
+        state.gl.domElement.addEventListener("webglcontextlost", (event) => {
+          event.preventDefault();
+          onContextLost();
+        });
+      }}
+      className="tech-canvas"
+    >
+      <ResponsiveCamera
+        baseFov={isCompact ? 42 : 32.5}
+        stageRef={stageRef}
+      />
+      <ambientLight intensity={0.42} color="#F4F4F2" />
+      <directionalLight
+        position={[6, 16, 12]}
+        intensity={1.65}
+        color="#F4F4F2"
+      />
+      <directionalLight
+        position={[14, 10, -14]}
+        intensity={2.4}
+        color="#F4F4F2"
+      />
+      <directionalLight
+        position={[-14, -6, -12]}
+        intensity={2.0}
+        color="#E5E5E0"
+      />
+      <Physics gravity={[0, 0, 0]} paused={!isActive}>
+        <Pointer isActive={isActive} canvasRef={canvasWrapperRef} />
+        {spheres.map((props, i) => (
+          <SphereGeo
+            key={i}
+            scale={props.scale}
+            material={materials[props.materialIndex]}
+            isActive={isActive}
+            isCompact={isCompact}
+          />
+        ))}
+      </Physics>
+      <Environment resolution={64}>
+        <Lightformer
+          form="rect"
+          intensity={2.4}
+          color="#F4F4F2"
+          position={[0, 6, 4]}
+          rotation={[Math.PI / 2.4, 0, 0]}
+          scale={[12, 4, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={2.8}
+          color="#E5E5E0"
+          position={[-8, 2, -4]}
+          rotation={[0, Math.PI / 2.2, 0]}
+          scale={[8, 4, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.8}
+          color="#F4F4F2"
+          position={[8, -2, 2]}
+          rotation={[0, -Math.PI / 2.2, 0]}
+          scale={[8, 3, 1]}
+        />
+      </Environment>
+    </Canvas>
   );
-};
+}
 
 export default TechStack;

@@ -30,10 +30,8 @@ const MainContainer = () => {
     };
   }, [setLoading]);
 
-  // Refresh ScrollTrigger once after fonts load, preloader exits, and horizontal viewport resizes
+  // Refresh ScrollTrigger while preloader covers screen (or on width resize) so Hero entrance has zero mid-tween reflow
   useEffect(() => {
-    if (isLoading) return;
-
     let rafId = 0;
     let lastWidth = window.innerWidth;
 
@@ -44,11 +42,26 @@ const MainContainer = () => {
       });
     };
 
-    scheduleRefresh();
-    const settleTimer = window.setTimeout(scheduleRefresh, 400);
+    if (isLoading) {
+      let active = true;
+      const preloaderTimer = window.setTimeout(scheduleRefresh, 280);
+      if (document.fonts) {
+        document.fonts.ready.then(() => {
+          if (active) scheduleRefresh();
+        });
+      }
+      return () => {
+        active = false;
+        window.cancelAnimationFrame(rafId);
+        window.clearTimeout(preloaderTimer);
+      };
+    }
 
-    if (document.fonts) {
-      document.fonts.ready.then(scheduleRefresh);
+    let fontActive = true;
+    if (document.fonts && document.fonts.status !== "loaded") {
+      document.fonts.ready.then(() => {
+        if (fontActive) scheduleRefresh();
+      });
     }
 
     const resizeHandler = () => {
@@ -60,8 +73,8 @@ const MainContainer = () => {
     window.addEventListener("resize", resizeHandler);
 
     return () => {
+      fontActive = false;
       window.cancelAnimationFrame(rafId);
-      window.clearTimeout(settleTimer);
       window.removeEventListener("resize", resizeHandler);
     };
   }, [isLoading]);

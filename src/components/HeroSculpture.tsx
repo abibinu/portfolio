@@ -191,7 +191,7 @@ const HeroSculpture = () => {
           pointerRef={pointerRef}
           scrollProgressRef={scrollProgressRef}
         />
-        <Environment resolution={256}>
+        <Environment resolution={128}>
           <Lightformer
             form="rect"
             intensity={3.0}
