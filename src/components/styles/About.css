@@ -546,6 +546,9 @@
   }
 
   .timeline-viewport {
+    width: 100%;
+    max-width: none;
+    margin: 0;
     overflow: hidden;
   }
 
@@ -553,7 +556,8 @@
     flex-direction: row;
     gap: 28px;
     width: max-content;
-    padding-right: 48px;
+    padding-left: max(4vw, calc((100vw - 1440px) / 2));
+    padding-right: max(4vw, calc((100vw - 1440px) / 2));
   }
 
   .timeline-card {
