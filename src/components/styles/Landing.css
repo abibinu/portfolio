@@ -12,13 +12,6 @@
   border-bottom: 1px solid var(--border-dark);
 }
 
-.hero-fluid-glass {
-  position: absolute !important;
-  inset: 0;
-  z-index: 8;
-  pointer-events: none;
-}
-
 .landing-grid {
   position: relative;
   z-index: 2;
