@@ -78,21 +78,12 @@
   display: block;
 }
 
-.hero-role-eyebrow {
-  font-family: var(--font-body);
-  font-size: clamp(14px, 3.6vw, 18px);
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  color: var(--text-muted);
-  margin-bottom: 10px;
-}
-
 .hero-kinetic-stack {
   position: relative;
   display: grid;
-  align-items: end;
+  align-items: center;
   justify-items: start;
-  padding-top: 0.34em;
+  padding: 0.22em 0 6px;
   min-width: 0;
 }
 
@@ -100,28 +91,30 @@
   grid-area: 1 / 1;
   display: grid;
   justify-items: inherit;
-  align-items: end;
+  align-items: center;
 }
 
 .hero-kinetic-back {
   z-index: 1;
-  transform: translateY(-0.34em);
+  transform: translate3d(-4px, -0.22em, 0) scale(1.025);
+  transform-origin: left center;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(1.75rem, 8.2vw, 3rem);
-  line-height: 0.96;
-  letter-spacing: -0.03em;
-  color: rgba(244, 244, 242, 0.28);
+  font-size: clamp(1.65rem, 6.5vw, 3.25rem);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+  color: rgba(244, 244, 242, 0.24);
+  filter: blur(0.6px);
   -webkit-mask-image: linear-gradient(
     180deg,
-    rgba(0, 0, 0, 0.95) 0%,
-    rgba(0, 0, 0, 0.45) 55%,
+    rgba(0, 0, 0, 0.92) 0%,
+    rgba(0, 0, 0, 0.42) 60%,
     rgba(0, 0, 0, 0.08) 100%
   );
   mask-image: linear-gradient(
     180deg,
-    rgba(0, 0, 0, 0.95) 0%,
-    rgba(0, 0, 0, 0.45) 55%,
+    rgba(0, 0, 0, 0.92) 0%,
+    rgba(0, 0, 0, 0.42) 60%,
     rgba(0, 0, 0, 0.08) 100%
   );
   pointer-events: none;
@@ -132,14 +125,22 @@
   z-index: 2;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(1.45rem, 6.7vw, 2.45rem);
-  line-height: 0.98;
-  letter-spacing: -0.035em;
+  font-size: clamp(1.65rem, 6.5vw, 3.25rem);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
   color: var(--text-light);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.85);
 }
 
 .kinetic-word-slot {
   grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.08em;
+}
+
+.kinetic-role-line {
   display: inline-flex;
   white-space: nowrap;
 }
@@ -148,12 +149,13 @@
   display: inline-block;
   overflow: hidden;
   vertical-align: bottom;
-  padding: 0.06em 0.015em;
-  margin: 0 -0.015em;
+  padding: 0.06em 0.02em;
+  margin: 0 -0.02em;
 }
 
 .kinetic-char {
   display: inline-block;
+  white-space: pre;
   will-change: transform;
 }
 
@@ -266,21 +268,24 @@
     align-items: flex-end;
   }
 
-  .hero-role-eyebrow {
-    font-size: clamp(15px, 1.35vw, 20px);
-    margin-bottom: 14px;
-  }
-
   .hero-kinetic-stack {
     justify-items: end;
   }
 
   .hero-kinetic-back {
-    font-size: clamp(1.75rem, 3.05vw, 3.45rem);
+    transform: translate3d(-4px, -0.22em, 0) scale(1.025);
+    transform-origin: right center;
+    font-size: clamp(28px, 3.2vw, 48px);
+    text-align: right;
   }
 
   .hero-kinetic-front {
-    font-size: clamp(1.45rem, 2.5vw, 2.85rem);
+    font-size: clamp(28px, 3.2vw, 48px);
+    text-align: right;
+  }
+
+  .kinetic-word-slot {
+    align-items: flex-end;
   }
 
   .hero-sculpture-stage {
