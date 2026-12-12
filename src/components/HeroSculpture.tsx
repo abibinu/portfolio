@@ -148,6 +148,7 @@ function createFacetedPetalGeometry({
 interface LotusBloomProps {
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
   scrollProgressRef: React.MutableRefObject<number>;
+  isStacked: boolean;
 }
 
 function StamenCluster({
@@ -270,6 +271,7 @@ function StamenCluster({
 function KineticObsidianLotus({
   pointerRef,
   scrollProgressRef,
+  isStacked,
 }: LotusBloomProps) {
   const tiltGroupRef = useRef<THREE.Group>(null);
   const turntableRef = useRef<THREE.Group>(null);
@@ -369,7 +371,7 @@ function KineticObsidianLotus({
         lerpAlpha
       );
 
-      const scale = 0.84 * (1 - scroll * 0.24);
+      const scale = (isStacked ? 2.6 : 1.1) * (1 - scroll * 0.24);
       tiltGroupRef.current.scale.setScalar(scale);
       tiltGroupRef.current.position.y = scroll * 0.34;
     }
@@ -388,7 +390,11 @@ function KineticObsidianLotus({
   });
 
   return (
-    <group ref={tiltGroupRef} rotation={[0.42, 0, 0]} scale={0.84}>
+    <group
+      ref={tiltGroupRef}
+      rotation={[0.42, 0, 0]}
+      scale={isStacked ? 2.6 : 1.1}
+    >
       <Center>
         <group ref={turntableRef}>
           {petalEntries.map((entry, idx) => (
@@ -424,7 +430,7 @@ function HeroCameraRig({ isStacked }: { isStacked: boolean }) {
   useLayoutEffect(() => {
     if (!(camera instanceof THREE.PerspectiveCamera)) return;
     camera.position.z = isStacked ? 5.9 : 5.2;
-    camera.fov = isStacked ? 44 : 38;
+    camera.fov = isStacked ? 60 : 38;
     camera.aspect = size.width / Math.max(1, size.height);
     camera.updateProjectionMatrix();
   }, [camera, isStacked, size.width, size.height]);
@@ -497,7 +503,7 @@ const HeroSculpture = () => {
         dpr={[1, 1.5]}
         camera={{
           position: [0, 0, isStacked ? 5.9 : 5.2],
-          fov: isStacked ? 44 : 38,
+          fov: isStacked ? 60 : 38,
           near: 0.1,
           far: 50,
         }}
@@ -532,6 +538,7 @@ const HeroSculpture = () => {
         <KineticObsidianLotus
           pointerRef={pointerRef}
           scrollProgressRef={scrollProgressRef}
+          isStacked={isStacked}
         />
         <Environment resolution={128}>
           <Lightformer
