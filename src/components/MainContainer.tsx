@@ -1,5 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import About from "./About";
 import Contact from "./Contact";
@@ -19,12 +18,8 @@ const loadTechStack = () => {
 };
 const TechStack = lazy(loadTechStack);
 
-const TechStackPlaceholder = ({
-  sectionRef,
-}: {
-  sectionRef: RefObject<HTMLElement>;
-}) => (
-  <section className="techstack" id="techstack" ref={sectionRef}>
+const TechStackPlaceholder = () => (
+  <section className="techstack" id="techstack">
     <div className="techstack-header">
       <span className="mono-label">02 // CORE TECHNOLOGIES</span>
       <span className="techstack-hint">MOVE POINTER TO INTERACT</span>
@@ -41,84 +36,36 @@ const TechStackPlaceholder = ({
   </section>
 );
 
-const DeferredTechStack = ({ isLoading }: { isLoading: boolean }) => {
-  const sectionRef = useRef<HTMLElement>(null);
-  const [shouldLoad, setShouldLoad] = useState(false);
-
-  useEffect(() => {
-    if (!isLoading) return;
-    void loadTechStack().catch((error: unknown) => {
-      console.error("Failed to preload the tech stack", error);
-    });
-  }, [isLoading]);
-
-  useEffect(() => {
-    if (isLoading || shouldLoad) return;
-
-    const section = sectionRef.current;
-    const triggerLoad = () => {
-      setShouldLoad(true);
-    };
-
-    if (window.scrollY > 120) {
-      triggerLoad();
-      return;
-    }
-
-    const onScroll = () => {
-      if (window.scrollY > 120) {
-        triggerLoad();
-      }
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-
-    const observer =
-      section && "IntersectionObserver" in window
-        ? new IntersectionObserver(
-            ([entry]) => {
-              if (entry.isIntersecting) {
-                triggerLoad();
-                observer?.disconnect();
-              }
-            },
-            { rootMargin: "1500px 0px" }
-          )
-        : null;
-
-    if (section && observer) {
-      observer.observe(section);
-    }
-
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      observer?.disconnect();
-    };
-  }, [isLoading, shouldLoad]);
-
-  if (shouldLoad) {
-    return (
-      <Suspense fallback={<TechStackPlaceholder sectionRef={sectionRef} />}>
-        <TechStack />
-      </Suspense>
-    );
-  }
-
-  return <TechStackPlaceholder sectionRef={sectionRef} />;
-};
-
 const MainContainer = () => {
   const { isLoading, setLoading } = useLoading();
 
   useEffect(() => {
     setLoading(0);
     const progress = setProgress((value) => setLoading(value));
-    const timer = window.setTimeout(() => {
-      progress.loaded();
-    }, 180);
     setAllTimeline();
 
+    let cancelled = false;
+    let maxTimer = 0;
+    let settleTimer = 0;
+
+    // Preload and mount TechStack behind the preloader so WebGL/Rapier never stutters mid-scroll
+    const maxWait = new Promise<void>((resolve) => {
+      maxTimer = window.setTimeout(resolve, 900);
+    });
+    Promise.race([
+      loadTechStack().catch(() => undefined),
+      maxWait,
+    ]).then(() => {
+      if (cancelled) return;
+      settleTimer = window.setTimeout(() => {
+        if (!cancelled) progress.loaded();
+      }, 240);
+    });
+
     return () => {
-      window.clearTimeout(timer);
+      cancelled = true;
+      window.clearTimeout(maxTimer);
+      window.clearTimeout(settleTimer);
       progress.cancel();
     };
   }, [setLoading]);
@@ -178,7 +125,9 @@ const MainContainer = () => {
       <Navbar />
       <Landing />
       <About />
-      <DeferredTechStack isLoading={isLoading} />
+      <Suspense fallback={<TechStackPlaceholder />}>
+        <TechStack />
+      </Suspense>
       <Work />
       <Contact />
     </div>

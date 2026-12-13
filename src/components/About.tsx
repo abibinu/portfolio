@@ -436,7 +436,7 @@ const About = () => {
               text="CLEAN ARCHITECTURE. HIGH-THROUGHPUT SYSTEMS."
               className="about-heading"
               splitType="words, chars"
-              from={{ opacity: 0, y: 40, filter: "blur(8px)" }}
+              from={{ opacity: 0, y: 40, filter: "blur(5px)" }}
               to={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               delay={20}
               duration={0.95}

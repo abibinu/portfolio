@@ -176,7 +176,7 @@ function createMatteCeramicTexture(spec: StackSpec): THREE.CanvasTexture {
 
   const map = new THREE.CanvasTexture(colorCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 2;
+  map.anisotropy = 1;
   map.needsUpdate = true;
 
   return map;
@@ -543,89 +543,30 @@ function TechStackScene({
   canvasWrapperRef,
   onContextLost,
 }: TechStackSceneProps) {
-  const [resources, setResources] = useState<{
-    materials: THREE.MeshStandardMaterial[];
-    textures: THREE.CanvasTexture[];
-  } | null>(null);
-  const [resourceError, setResourceError] = useState<Error | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    let idleId = 0;
-    let timerId = 0;
-    let index = 0;
-    const materials: THREE.MeshStandardMaterial[] = [];
-    const textures: THREE.CanvasTexture[] = [];
-    const win = window as Window & {
-      requestIdleCallback?: (
-        callback: () => void,
-        options?: { timeout: number }
-      ) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-
-    const disposeResources = () => {
-      materials.forEach((material) => material.dispose());
-      textures.forEach((texture) => texture.dispose());
-    };
-
-    const scheduleNext = () => {
-      if (win.requestIdleCallback) {
-        idleId = win.requestIdleCallback(createNext, { timeout: 100 });
-      } else {
-        timerId = window.setTimeout(createNext, 16);
-      }
-    };
-
-    const createNext = () => {
-      idleId = 0;
-      timerId = 0;
-      if (cancelled) return;
-
-      try {
-        const map = createMatteCeramicTexture(TECH_STACK_ITEMS[index]);
-        textures.push(map);
-        materials.push(
-          new THREE.MeshStandardMaterial({
-            map,
-            emissive: "#0d0d0d",
-            emissiveIntensity: 0.2,
-            metalness: 0.24,
-            roughness: 0.54,
-            envMapIntensity: 0.9,
-          })
-        );
-        index += 1;
-
-        if (index === TECH_STACK_ITEMS.length) {
-          setResources({ materials: [...materials], textures: [...textures] });
-        } else {
-          scheduleNext();
-        }
-      } catch (error) {
-        disposeResources();
-        setResourceError(
-          error instanceof Error
-            ? error
-            : new Error(`Failed to create tech stack textures: ${String(error)}`)
-        );
-      }
-    };
-
-    scheduleNext();
-
-    return () => {
-      cancelled = true;
-      if (idleId && win.cancelIdleCallback) {
-        win.cancelIdleCallback(idleId);
-      }
-      window.clearTimeout(timerId);
-      disposeResources();
-    };
+  const resources = useMemo(() => {
+    const textures = TECH_STACK_ITEMS.map((spec) =>
+      createMatteCeramicTexture(spec)
+    );
+    const materials = textures.map(
+      (map) =>
+        new THREE.MeshStandardMaterial({
+          map,
+          emissive: "#0d0d0d",
+          emissiveIntensity: 0.2,
+          metalness: 0.24,
+          roughness: 0.54,
+          envMapIntensity: 0.9,
+        })
+    );
+    return { materials, textures };
   }, []);
 
-  if (resourceError) throw resourceError;
-  if (!resources) return null;
+  useEffect(() => {
+    return () => {
+      resources.materials.forEach((material) => material.dispose());
+      resources.textures.forEach((texture) => texture.dispose());
+    };
+  }, [resources]);
 
   return (
     <Canvas
@@ -691,7 +632,7 @@ function TechStackScene({
           />
         ))}
       </Physics>
-      <Environment resolution={64}>
+      <Environment resolution={32}>
         <Lightformer
           form="rect"
           intensity={2.4}
