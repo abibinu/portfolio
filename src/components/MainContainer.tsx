@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import About from "./About";
 import Contact from "./Contact";
@@ -11,7 +12,79 @@ import { useLoading } from "../context/LoadingProvider";
 import { setAllTimeline } from "./utils/GsapScroll";
 import setSplitText from "./utils/splitText";
 
-const TechStack = lazy(() => import("./TechStack"));
+let techStackModule: Promise<typeof import("./TechStack")> | undefined;
+const loadTechStack = () => {
+  techStackModule ??= import("./TechStack");
+  return techStackModule;
+};
+const TechStack = lazy(loadTechStack);
+
+const TechStackPlaceholder = ({
+  sectionRef,
+}: {
+  sectionRef: RefObject<HTMLElement>;
+}) => (
+  <section className="techstack" id="techstack" ref={sectionRef}>
+    <div className="techstack-header">
+      <span className="mono-label">02 // CORE TECHNOLOGIES</span>
+      <span className="techstack-hint">MOVE POINTER TO INTERACT</span>
+    </div>
+    <div className="techstack-stage">
+      <div className="techstack-bg-title" aria-hidden="true">
+        <h2>
+          TECH
+          <br />
+          STACK
+        </h2>
+      </div>
+    </div>
+  </section>
+);
+
+const DeferredTechStack = ({ isLoading }: { isLoading: boolean }) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [shouldLoad, setShouldLoad] = useState(false);
+
+  useEffect(() => {
+    if (!isLoading) return;
+    void loadTechStack().catch((error: unknown) => {
+      console.error("Failed to preload the tech stack", error);
+    });
+  }, [isLoading]);
+
+  useEffect(() => {
+    if (isLoading || shouldLoad) return;
+
+    const section = sectionRef.current;
+    if (!section || !("IntersectionObserver" in window)) {
+      setShouldLoad(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "900px 0px" }
+    );
+    observer.observe(section);
+
+    return () => observer.disconnect();
+  }, [isLoading, shouldLoad]);
+
+  if (shouldLoad) {
+    return (
+      <Suspense fallback={<TechStackPlaceholder sectionRef={sectionRef} />}>
+        <TechStack />
+      </Suspense>
+    );
+  }
+
+  return <TechStackPlaceholder sectionRef={sectionRef} />;
+};
 
 const MainContainer = () => {
   const { isLoading, setLoading } = useLoading();
@@ -85,9 +158,7 @@ const MainContainer = () => {
       <Navbar />
       <Landing />
       <About />
-      <Suspense fallback={null}>
-        <TechStack />
-      </Suspense>
+      <DeferredTechStack isLoading={isLoading} />
       <Work />
       <Contact />
     </div>

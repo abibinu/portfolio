@@ -500,7 +500,7 @@ const HeroSculpture = () => {
     <div className="hero-sculpture-stage" ref={stageRef} aria-hidden="true">
       <Canvas
         frameloop={isVisible ? "always" : "never"}
-        dpr={[1, 1.5]}
+        dpr={[1, 1.25]}
         camera={{
           position: [0, 0, isStacked ? 5.9 : 5.2],
           fov: isStacked ? 60 : 38,

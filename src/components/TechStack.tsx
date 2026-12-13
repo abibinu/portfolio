@@ -12,7 +12,6 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useLoading } from "../context/LoadingProvider";
 import { Environment, Lightformer } from "@react-three/drei";
 import {
   BallCollider,
@@ -72,11 +71,6 @@ const TECH_STACK_ITEMS: StackSpec[] = [
   { id: "github", label: "GitHub", icon: SiGithub, color: "#F4F4F2" },
 ];
 
-interface ProceduralTexturePair {
-  map: THREE.CanvasTexture;
-  emissiveMap: THREE.CanvasTexture;
-}
-
 interface ParsedIconPaths {
   vbWidth: number;
   vbHeight: number;
@@ -104,8 +98,7 @@ function drawIconMedallion(
   cx: number,
   cy: number,
   parsed: ParsedIconPaths,
-  color: string,
-  isEmissive: boolean
+  color: string
 ) {
   ctx.save();
   ctx.translate(cx, cy);
@@ -114,7 +107,7 @@ function drawIconMedallion(
   ctx.beginPath();
   ctx.arc(0, 0, 74, 0, Math.PI * 2);
   ctx.strokeStyle = color;
-  ctx.globalAlpha = isEmissive ? 0.34 : 0.45;
+  ctx.globalAlpha = 0.45;
   ctx.lineWidth = 2;
   ctx.stroke();
 
@@ -122,7 +115,7 @@ function drawIconMedallion(
   ctx.globalAlpha = 1;
   ctx.beginPath();
   ctx.arc(0, 0, 67, 0, Math.PI * 2);
-  ctx.fillStyle = isEmissive ? "#050505" : "#101012";
+  ctx.fillStyle = "#101012";
   ctx.fill();
 
   // Vector brand icon drawn synchronously via Path2D
@@ -134,7 +127,7 @@ function drawIconMedallion(
   ctx.translate(-drawW / 2, -drawH / 2);
   ctx.scale(scale, scale);
   ctx.fillStyle = color;
-  ctx.globalAlpha = isEmissive ? 0.92 : 1;
+  ctx.globalAlpha = 1;
   for (const p of parsed.paths) {
     ctx.fill(p);
   }
@@ -142,7 +135,7 @@ function drawIconMedallion(
   ctx.restore();
 }
 
-function createMatteCeramicTexture(spec: StackSpec): ProceduralTexturePair {
+function createMatteCeramicTexture(spec: StackSpec): THREE.CanvasTexture {
   const width = 512;
   const height = 256;
   const parsed = extractIconPaths(spec.icon);
@@ -151,11 +144,6 @@ function createMatteCeramicTexture(spec: StackSpec): ProceduralTexturePair {
   colorCanvas.width = width;
   colorCanvas.height = height;
   const colorCtx = colorCanvas.getContext("2d")!;
-
-  const glowCanvas = document.createElement("canvas");
-  glowCanvas.width = width;
-  glowCanvas.height = height;
-  const glowCtx = glowCanvas.getContext("2d")!;
 
   // #141414 matte-ceramic surface with subtle tonal banding
   const grad = colorCtx.createLinearGradient(0, 0, 0, height);
@@ -183,25 +171,15 @@ function createMatteCeramicTexture(spec: StackSpec): ProceduralTexturePair {
   colorCtx.lineTo(width, height / 2);
   colorCtx.stroke();
 
-  drawIconMedallion(colorCtx, 128, 128, parsed, spec.color, false);
-  drawIconMedallion(colorCtx, 384, 128, parsed, spec.color, false);
-
-  glowCtx.fillStyle = "#000000";
-  glowCtx.fillRect(0, 0, width, height);
-  drawIconMedallion(glowCtx, 128, 128, parsed, spec.color, true);
-  drawIconMedallion(glowCtx, 384, 128, parsed, spec.color, true);
+  drawIconMedallion(colorCtx, 128, 128, parsed, spec.color);
+  drawIconMedallion(colorCtx, 384, 128, parsed, spec.color);
 
   const map = new THREE.CanvasTexture(colorCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 2;
   map.needsUpdate = true;
 
-  const emissiveMap = new THREE.CanvasTexture(glowCanvas);
-  emissiveMap.colorSpace = THREE.SRGBColorSpace;
-  emissiveMap.anisotropy = 2;
-  emissiveMap.needsUpdate = true;
-
-  return { map, emissiveMap };
+  return map;
 }
 
 const sphereGeometry = new THREE.SphereGeometry(1, 20, 20);
@@ -476,11 +454,11 @@ const TechStackFallback = () => (
 );
 
 const TechStack = () => {
-  const { isLoading } = useLoading();
   const containerRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
-  const [shouldMountCanvas, setShouldMountCanvas] = useState(false);
+  const [shouldPrepareScene, setShouldPrepareScene] = useState(false);
+  const [hasEntered, setHasEntered] = useState(false);
   const [isActive, setIsActive] = useState(false);
   const [contextLost, setContextLost] = useState(false);
   const [isCompact, setIsCompact] = useState<boolean>(
@@ -495,37 +473,6 @@ const TechStack = () => {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // Pre-warm WebGL + Rapier WASM only after Hero entrance settles (or when scrolling down)
-  useEffect(() => {
-    if (isLoading || shouldMountCanvas) return;
-
-    let idleId = 0;
-    const win = window as Window & {
-      requestIdleCallback?: (
-        cb: () => void,
-        opts?: { timeout: number }
-      ) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-
-    const timerId = window.setTimeout(() => {
-      if (win.requestIdleCallback) {
-        idleId = win.requestIdleCallback(() => setShouldMountCanvas(true), {
-          timeout: 1500,
-        });
-      } else {
-        setShouldMountCanvas(true);
-      }
-    }, 2200);
-
-    return () => {
-      window.clearTimeout(timerId);
-      if (idleId && win.cancelIdleCallback) {
-        win.cancelIdleCallback(idleId);
-      }
-    };
-  }, [isLoading, shouldMountCanvas]);
-
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -533,22 +480,22 @@ const TechStack = () => {
     const prewarmObserver = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          setShouldMountCanvas(true);
+          setShouldPrepareScene(true);
         }
       },
-      { rootMargin: "1000px 0px", threshold: 0.01 }
+      { rootMargin: "360px 0px", threshold: 0.01 }
     );
 
     const activeObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            setShouldMountCanvas(true);
+            setHasEntered(true);
           }
           setIsActive(entry.isIntersecting);
         });
       },
-      { rootMargin: "520px 0px", threshold: 0.01 }
+      { rootMargin: "0px", threshold: 0.01 }
     );
 
     prewarmObserver.observe(el);
@@ -582,9 +529,10 @@ const TechStack = () => {
             <TechStackFallback />
           ) : (
             <div className="tech-canvas-wrapper" ref={canvasWrapperRef}>
-              {shouldMountCanvas && (
+              {shouldPrepareScene && (
                 <TechStackScene
                   isActive={isActive}
+                  shouldRenderCanvas={hasEntered}
                   isCompact={isCompact}
                   stageRef={stageRef}
                   canvasWrapperRef={canvasWrapperRef}
@@ -601,6 +549,7 @@ const TechStack = () => {
 
 interface TechStackSceneProps {
   isActive: boolean;
+  shouldRenderCanvas: boolean;
   isCompact: boolean;
   stageRef: RefObject<HTMLDivElement>;
   canvasWrapperRef: RefObject<HTMLDivElement>;
@@ -609,44 +558,100 @@ interface TechStackSceneProps {
 
 function TechStackScene({
   isActive,
+  shouldRenderCanvas,
   isCompact,
   stageRef,
   canvasWrapperRef,
   onContextLost,
 }: TechStackSceneProps) {
-  const { materials, texturePairs } = useMemo(() => {
-    const pairs = TECH_STACK_ITEMS.map((spec) =>
-      createMatteCeramicTexture(spec)
-    );
-    const mats = pairs.map(
-      ({ map, emissiveMap }) =>
-        new THREE.MeshStandardMaterial({
-          map,
-          emissive: "#ffffff",
-          emissiveMap,
-          emissiveIntensity: 0.42,
-          metalness: 0.24,
-          roughness: 0.54,
-          envMapIntensity: 0.9,
-        })
-    );
-    return { materials: mats, texturePairs: pairs };
-  }, []);
+  const [resources, setResources] = useState<{
+    materials: THREE.MeshStandardMaterial[];
+    textures: THREE.CanvasTexture[];
+  } | null>(null);
+  const [resourceError, setResourceError] = useState<Error | null>(null);
 
   useEffect(() => {
-    return () => {
-      materials.forEach((mat) => mat.dispose());
-      texturePairs.forEach(({ map, emissiveMap }) => {
-        map.dispose();
-        emissiveMap.dispose();
-      });
+    let cancelled = false;
+    let idleId = 0;
+    let timerId = 0;
+    let index = 0;
+    const materials: THREE.MeshStandardMaterial[] = [];
+    const textures: THREE.CanvasTexture[] = [];
+    const win = window as Window & {
+      requestIdleCallback?: (
+        callback: () => void,
+        options?: { timeout: number }
+      ) => number;
+      cancelIdleCallback?: (id: number) => void;
     };
-  }, [materials, texturePairs]);
+
+    const disposeResources = () => {
+      materials.forEach((material) => material.dispose());
+      textures.forEach((texture) => texture.dispose());
+    };
+
+    const scheduleNext = () => {
+      if (win.requestIdleCallback) {
+        idleId = win.requestIdleCallback(createNext, { timeout: 100 });
+      } else {
+        timerId = window.setTimeout(createNext, 16);
+      }
+    };
+
+    const createNext = () => {
+      idleId = 0;
+      timerId = 0;
+      if (cancelled) return;
+
+      try {
+        const map = createMatteCeramicTexture(TECH_STACK_ITEMS[index]);
+        textures.push(map);
+        materials.push(
+          new THREE.MeshStandardMaterial({
+            map,
+            emissive: "#0d0d0d",
+            emissiveIntensity: 0.2,
+            metalness: 0.24,
+            roughness: 0.54,
+            envMapIntensity: 0.9,
+          })
+        );
+        index += 1;
+
+        if (index === TECH_STACK_ITEMS.length) {
+          setResources({ materials: [...materials], textures: [...textures] });
+        } else {
+          scheduleNext();
+        }
+      } catch (error) {
+        disposeResources();
+        setResourceError(
+          error instanceof Error
+            ? error
+            : new Error(`Failed to create tech stack textures: ${String(error)}`)
+        );
+      }
+    };
+
+    scheduleNext();
+
+    return () => {
+      cancelled = true;
+      if (idleId && win.cancelIdleCallback) {
+        win.cancelIdleCallback(idleId);
+      }
+      window.clearTimeout(timerId);
+      disposeResources();
+    };
+  }, []);
+
+  if (resourceError) throw resourceError;
+  if (!resources || !shouldRenderCanvas) return null;
 
   return (
     <Canvas
       frameloop={isActive ? "always" : "demand"}
-      dpr={[1, 1.5]}
+      dpr={[1, 1.25]}
       gl={{
         alpha: true,
         stencil: false,
@@ -663,7 +668,6 @@ function TechStackScene({
       onCreated={(state) => {
         state.gl.toneMappingExposure = 1.18;
         state.gl.setClearColor(0x000000, 0);
-        state.gl.compile(state.scene, state.camera);
         state.invalidate();
         state.gl.domElement.addEventListener("webglcontextlost", (event) => {
           event.preventDefault();
@@ -702,7 +706,7 @@ function TechStackScene({
           <SphereGeo
             key={i}
             scale={props.scale}
-            material={materials[props.materialIndex]}
+            material={resources.materials[props.materialIndex]}
             isActive={isActive}
             isCompact={isCompact}
           />
