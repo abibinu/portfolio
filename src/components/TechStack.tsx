@@ -647,7 +647,6 @@ function TechStackScene({
       onCreated={(state) => {
         state.gl.toneMappingExposure = 1.18;
         state.gl.setClearColor(0x000000, 0);
-        state.gl.compile(state.scene, state.camera);
         state.invalidate();
         state.gl.domElement.addEventListener("webglcontextlost", (event) => {
           event.preventDefault();

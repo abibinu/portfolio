@@ -56,35 +56,32 @@ const DeferredTechStack = ({ isLoading }: { isLoading: boolean }) => {
     if (isLoading || shouldLoad) return;
 
     const section = sectionRef.current;
-    let idleId = 0;
-    const win = window as Window & {
-      requestIdleCallback?: (
-        callback: () => void,
-        options?: { timeout: number }
-      ) => number;
-      cancelIdleCallback?: (id: number) => void;
+    const triggerLoad = () => {
+      setShouldLoad(true);
     };
 
-    const timerId = window.setTimeout(() => {
-      if (win.requestIdleCallback) {
-        idleId = win.requestIdleCallback(() => setShouldLoad(true), {
-          timeout: 1200,
-        });
-      } else {
-        setShouldLoad(true);
+    if (window.scrollY > 120) {
+      triggerLoad();
+      return;
+    }
+
+    const onScroll = () => {
+      if (window.scrollY > 120) {
+        triggerLoad();
       }
-    }, 2000);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     const observer =
       section && "IntersectionObserver" in window
         ? new IntersectionObserver(
             ([entry]) => {
               if (entry.isIntersecting) {
-                setShouldLoad(true);
+                triggerLoad();
                 observer?.disconnect();
               }
             },
-            { rootMargin: "1800px 0px" }
+            { rootMargin: "1500px 0px" }
           )
         : null;
 
@@ -93,10 +90,7 @@ const DeferredTechStack = ({ isLoading }: { isLoading: boolean }) => {
     }
 
     return () => {
-      window.clearTimeout(timerId);
-      if (idleId && win.cancelIdleCallback) {
-        win.cancelIdleCallback(idleId);
-      }
+      window.removeEventListener("scroll", onScroll);
       observer?.disconnect();
     };
   }, [isLoading, shouldLoad]);
