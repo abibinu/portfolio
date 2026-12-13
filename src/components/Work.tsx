@@ -459,15 +459,7 @@ const Work = () => {
                         <span>LIVE PROJECT</span>
                         <MdArrowOutward aria-hidden="true" />
                       </a>
-                    ) : (
-                      <span
-                        className="work-cta-disabled"
-                        aria-disabled="true"
-                        title="Live deployment coming soon"
-                      >
-                        <span>LIVE PROJECT · COMING SOON</span>
-                      </span>
-                    )}
+                    ) : null}
                     <a
                       href={project.sourceUrl}
                       target="_blank"
