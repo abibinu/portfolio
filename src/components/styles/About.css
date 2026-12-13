@@ -48,6 +48,10 @@
   margin-bottom: 20px;
 }
 
+.about-heading .split-word {
+  white-space: nowrap;
+}
+
 .about-lead {
   max-width: 680px;
   font-size: 16px;
