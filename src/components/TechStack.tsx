@@ -457,8 +457,6 @@ const TechStack = () => {
   const containerRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
-  const [shouldPrepareScene, setShouldPrepareScene] = useState(false);
-  const [hasEntered, setHasEntered] = useState(false);
   const [isActive, setIsActive] = useState(false);
   const [contextLost, setContextLost] = useState(false);
   const [isCompact, setIsCompact] = useState<boolean>(
@@ -477,31 +475,17 @@ const TechStack = () => {
     const el = containerRef.current;
     if (!el) return;
 
-    const prewarmObserver = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setShouldPrepareScene(true);
-        }
-      },
-      { rootMargin: "360px 0px", threshold: 0.01 }
-    );
-
     const activeObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setHasEntered(true);
-          }
           setIsActive(entry.isIntersecting);
         });
       },
-      { rootMargin: "0px", threshold: 0.01 }
+      { rootMargin: "520px 0px", threshold: 0.01 }
     );
 
-    prewarmObserver.observe(el);
     activeObserver.observe(el);
     return () => {
-      prewarmObserver.disconnect();
       activeObserver.disconnect();
     };
   }, []);
@@ -529,16 +513,13 @@ const TechStack = () => {
             <TechStackFallback />
           ) : (
             <div className="tech-canvas-wrapper" ref={canvasWrapperRef}>
-              {shouldPrepareScene && (
-                <TechStackScene
-                  isActive={isActive}
-                  shouldRenderCanvas={hasEntered}
-                  isCompact={isCompact}
-                  stageRef={stageRef}
-                  canvasWrapperRef={canvasWrapperRef}
-                  onContextLost={() => setContextLost(true)}
-                />
-              )}
+              <TechStackScene
+                isActive={isActive}
+                isCompact={isCompact}
+                stageRef={stageRef}
+                canvasWrapperRef={canvasWrapperRef}
+                onContextLost={() => setContextLost(true)}
+              />
             </div>
           )}
         </TechStackErrorBoundary>
@@ -549,7 +530,6 @@ const TechStack = () => {
 
 interface TechStackSceneProps {
   isActive: boolean;
-  shouldRenderCanvas: boolean;
   isCompact: boolean;
   stageRef: RefObject<HTMLDivElement>;
   canvasWrapperRef: RefObject<HTMLDivElement>;
@@ -558,7 +538,6 @@ interface TechStackSceneProps {
 
 function TechStackScene({
   isActive,
-  shouldRenderCanvas,
   isCompact,
   stageRef,
   canvasWrapperRef,
@@ -646,7 +625,7 @@ function TechStackScene({
   }, []);
 
   if (resourceError) throw resourceError;
-  if (!resources || !shouldRenderCanvas) return null;
+  if (!resources) return null;
 
   return (
     <Canvas
@@ -668,6 +647,7 @@ function TechStackScene({
       onCreated={(state) => {
         state.gl.toneMappingExposure = 1.18;
         state.gl.setClearColor(0x000000, 0);
+        state.gl.compile(state.scene, state.camera);
         state.invalidate();
         state.gl.domElement.addEventListener("webglcontextlost", (event) => {
           event.preventDefault();

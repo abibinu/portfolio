@@ -56,23 +56,49 @@ const DeferredTechStack = ({ isLoading }: { isLoading: boolean }) => {
     if (isLoading || shouldLoad) return;
 
     const section = sectionRef.current;
-    if (!section || !("IntersectionObserver" in window)) {
-      setShouldLoad(true);
-      return;
+    let idleId = 0;
+    const win = window as Window & {
+      requestIdleCallback?: (
+        callback: () => void,
+        options?: { timeout: number }
+      ) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    const timerId = window.setTimeout(() => {
+      if (win.requestIdleCallback) {
+        idleId = win.requestIdleCallback(() => setShouldLoad(true), {
+          timeout: 1200,
+        });
+      } else {
+        setShouldLoad(true);
+      }
+    }, 2000);
+
+    const observer =
+      section && "IntersectionObserver" in window
+        ? new IntersectionObserver(
+            ([entry]) => {
+              if (entry.isIntersecting) {
+                setShouldLoad(true);
+                observer?.disconnect();
+              }
+            },
+            { rootMargin: "1800px 0px" }
+          )
+        : null;
+
+    if (section && observer) {
+      observer.observe(section);
     }
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShouldLoad(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "900px 0px" }
-    );
-    observer.observe(section);
-
-    return () => observer.disconnect();
+    return () => {
+      window.clearTimeout(timerId);
+      if (idleId && win.cancelIdleCallback) {
+        win.cancelIdleCallback(idleId);
+      }
+      observer?.disconnect();
+    };
   }, [isLoading, shouldLoad]);
 
   if (shouldLoad) {
